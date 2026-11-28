@@ -189,10 +189,11 @@ export interface GymCheckinQr {
   checkin_qr_token: string
 }
 
-export function useCheckinQr() {
+export function useCheckinQr(enabled = true) {
   return useQuery({
     queryKey: ["gyms", "me", "checkin-qr"],
     queryFn: () => api.get<GymCheckinQr>("/gyms/me/checkin-qr"),
+    enabled,
   })
 }
 

@@ -4,6 +4,7 @@ from app.api.v1.endpoints import (
     auth,
     branches,
     checkin,
+    classes,
     evaluations,
     exercises,
     gym_subscriptions,
@@ -13,6 +14,7 @@ from app.api.v1.endpoints import (
     nutrition,
     payments,
     promotions,
+    public_classes,
     registration,
     subscriptions,
     superadmin,
@@ -38,3 +40,5 @@ api_router.include_router(workouts.router)
 api_router.include_router(nutrition.router)
 api_router.include_router(superadmin.router)
 api_router.include_router(notifications.router)
+api_router.include_router(classes.router)
+api_router.include_router(public_classes.router)

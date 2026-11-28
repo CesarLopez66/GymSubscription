@@ -4,6 +4,7 @@ export type UserRole =
   | "BRANCH_MANAGER"
   | "TRAINER"
   | "NUTRITIONIST"
+  | "INSTRUCTOR"
   | "MEMBER"
 export type GymStatus = "TRIAL" | "ACTIVE" | "SUSPENDED" | "CANCELLED"
 export type SaaSPlanTier = "FREE" | "BASIC" | "PRO" | "ENTERPRISE"
@@ -360,4 +361,102 @@ export interface GymChoice {
 export interface LoginChoicesResponse {
   requires_gym_selection: true
   gyms: GymChoice[]
+}
+
+// --- Clases grupales ---------------------------------------------------------
+
+export type ClassSessionStatus = "SCHEDULED" | "CANCELLED"
+export type ClassBookingStatus = "CONFIRMED" | "WAITLISTED" | "CANCELLED" | "ATTENDED" | "NO_SHOW"
+
+export interface ClassType {
+  id: string
+  name: string
+  description: string | null
+  color: string | null
+  default_capacity: number
+  default_duration_minutes: number
+  allow_guests: boolean
+  is_active: boolean
+  created_at: string
+}
+
+export interface ClassPerson {
+  id: string
+  full_name: string
+}
+
+export interface ClassSession {
+  id: string
+  class_type_id: string
+  class_type_name: string
+  class_type_color: string | null
+  allow_guests: boolean
+  branch_id: string | null
+  branch_name: string | null
+  instructor: ClassPerson | null
+  series_id: string | null
+  starts_at: string
+  ends_at: string
+  capacity: number
+  room: string | null
+  notes: string | null
+  status: ClassSessionStatus
+  cancel_reason: string | null
+  booked_count: number
+  waitlist_count: number
+  my_booking_id: string | null
+  my_booking_status: ClassBookingStatus | null
+  my_waitlist_position: number | null
+}
+
+export interface ClassBooking {
+  id: string
+  session_id: string
+  user_id: string | null
+  display_name: string
+  email: string | null
+  phone: string | null
+  is_guest: boolean
+  status: ClassBookingStatus
+  waitlist_position: number | null
+  created_at: string
+}
+
+export interface MyClassBooking {
+  id: string
+  status: ClassBookingStatus
+  waitlist_position: number | null
+  session: ClassSession
+}
+
+export interface PublicClassSession {
+  id: string
+  class_type_name: string
+  class_type_color: string | null
+  description: string | null
+  branch_name: string | null
+  instructor_name: string | null
+  starts_at: string
+  ends_at: string
+  room: string | null
+  capacity: number
+  spots_left: number
+  waitlist_count: number
+}
+
+export interface PublicClassSchedule {
+  gym_name: string
+  primary_color: string | null
+  secondary_color: string | null
+  sessions: PublicClassSession[]
+}
+
+export interface PublicBooking {
+  access_token: string
+  status: ClassBookingStatus
+  waitlist_position: number | null
+  guest_name: string
+  gym_name: string
+  session: PublicClassSession
+  session_cancelled: boolean
 }

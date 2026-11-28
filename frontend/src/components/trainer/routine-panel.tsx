@@ -5,8 +5,9 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useFieldArray, useForm } from "react-hook-form"
 import { z } from "zod"
 import { toast } from "sonner"
-import { GripVertical, Pencil, Plus, Sparkles, Trash2 } from "lucide-react"
+import { Dumbbell, GripVertical, Pencil, Plus, Sparkles, Trash2 } from "lucide-react"
 
+import { EmptyState } from "@/components/feedback/empty-state"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -34,7 +35,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
-import { MuscleMap } from "@/components/shared/muscle-map"
+import { MuscleMap } from "@/components/data-display/muscle-map"
 import { ApiError } from "@/lib/api-client"
 import { DAY_LABELS, DAY_LABELS_SHORT } from "@/lib/labels"
 import { cn } from "@/lib/utils"
@@ -350,10 +351,7 @@ export function RoutinePanel({ memberId }: { memberId: string }) {
             </div>
           ))}
           {!isLoading && (plans?.items?.length ?? 0) === 0 && (
-            <p className="text-sm text-muted-foreground">
-              Todavía no hay rutinas — se generará una automáticamente en cuanto registres
-              una evaluación física para este miembro.
-            </p>
+            <EmptyState icon={Dumbbell} title="Todavía no hay rutinas" description="Se generará una automáticamente en cuanto registres una evaluación física para este miembro." compact />
           )}
         </CardContent>
       </Card>

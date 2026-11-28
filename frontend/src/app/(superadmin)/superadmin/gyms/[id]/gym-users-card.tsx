@@ -12,9 +12,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { EntityCard } from "@/components/shared/entity-card"
-import { initialsOf } from "@/components/shared/member-picker"
-import { StaggerGroup, StaggerItem } from "@/components/shared/motion"
+import { EntityCard } from "@/components/data-display/entity-card"
+import { initialsOf } from "@/components/forms/member-picker"
+import { StaggerGroup, StaggerItem } from "@/components/motion"
 import { activeBadgeClass } from "@/lib/badge-colors"
 import { ApiError } from "@/lib/api-client"
 import { formatRelativeDate } from "@/lib/format"
@@ -25,7 +25,7 @@ import { useGymUsers, useImpersonate } from "@/hooks/use-superadmin"
 import { useAuthStore } from "@/store/auth-store"
 import { AddGymAdminDialog } from "./add-gym-admin-dialog"
 
-const GYM_ROLES: UserRole[] = ["GYM_ADMIN", "BRANCH_MANAGER", "TRAINER", "NUTRITIONIST", "MEMBER"]
+const GYM_ROLES: UserRole[] = ["GYM_ADMIN", "BRANCH_MANAGER", "TRAINER", "NUTRITIONIST", "INSTRUCTOR", "MEMBER"]
 const ALL_ROLES = "ALL"
 
 export function GymUsersCard({ gymId }: { gymId: string }) {

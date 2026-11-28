@@ -1,6 +1,3 @@
-import { jsPDF } from "jspdf"
-import autoTable from "jspdf-autotable"
-
 import { formatCurrency } from "@/lib/currency"
 import { GYM_STATUS_LABELS, PLAN_TIER_LABELS, ROLE_LABELS } from "@/lib/labels"
 import type { PlatformOverview, UserRole } from "@/lib/types"
@@ -29,7 +26,7 @@ function summaryRows(overview: PlatformOverview): [string, string][] {
 // SUPERADMIN is never tied to a gym_id, so it never shows up in a per-gym
 // breakdown — no platform-wide "users by role" total is included anymore
 // since every other number in this report is scoped to one gym.
-const GYM_ROLE_ORDER: UserRole[] = ["GYM_ADMIN", "BRANCH_MANAGER", "TRAINER", "NUTRITIONIST", "MEMBER"]
+const GYM_ROLE_ORDER: UserRole[] = ["GYM_ADMIN", "BRANCH_MANAGER", "TRAINER", "NUTRITIONIST", "INSTRUCTOR", "MEMBER"]
 
 // One row per registered gym — the platform is billing per tenant, so the
 // report's core value is this breakdown, not a platform aggregate.
@@ -66,7 +63,11 @@ const GYMS_BREAKDOWN_HEADER = [
   "Salud",
 ]
 
-export function downloadPlatformReportPdf(overview: PlatformOverview) {
+/** jsPDF (plus its html2canvas/DOMPurify dependencies) is ~650 KB of JS,
+ * so it's only downloaded when someone actually asks for a PDF instead of
+ * on every load of the superadmin overview. */
+export async function downloadPlatformReportPdf(overview: PlatformOverview) {
+  const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")])
   const doc = new jsPDF()
 
   doc.setFontSize(16)

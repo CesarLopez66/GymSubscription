@@ -1,13 +1,15 @@
 "use client"
 
 import * as React from "react"
-import { MessageCircle, RefreshCw } from "lucide-react"
+import { IdCard, MessageCircle, RefreshCw } from "lucide-react"
 
+import { EmptyState } from "@/components/feedback/empty-state"
+import { PageTitle } from "@/components/layout/page-title"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { ExpiredNotice, MemberPaymentSteps } from "@/components/shared/membership-gate"
-import { FadeIn } from "@/components/shared/motion"
+import { ExpiredNotice, MemberPaymentSteps } from "@/components/member/membership-gate"
+import { FadeIn } from "@/components/motion"
 import { SUBSCRIPTION_STATUS_BADGE_CLASSES } from "@/lib/badge-colors"
 import { formatCurrency } from "@/lib/currency"
 import { daysUntil, formatDate, formatDateRange } from "@/lib/format"
@@ -35,7 +37,7 @@ export default function MemberMembershipPage() {
   return (
     <div className="space-y-4">
       <FadeIn>
-        <h1 className="px-1 text-2xl font-semibold tracking-tight">Tu membresía</h1>
+        <PageTitle icon={IdCard} className="px-1">Tu membresía</PageTitle>
       </FadeIn>
 
       {isLoading ? (
@@ -80,7 +82,7 @@ export default function MemberMembershipPage() {
             <div className="space-y-3">
               {activeSub && (
                 <div className="flex items-center justify-between px-1">
-                  <h2 className="font-heading text-lg font-medium">Renovar membresía</h2>
+                  <h2 className="font-heading text-lg font-bold tracking-wide">Renovar membresía</h2>
                   <Button variant="ghost" size="sm" onClick={() => setRenewing(false)}>
                     Cancelar
                   </Button>
@@ -94,11 +96,11 @@ export default function MemberMembershipPage() {
 
       <FadeIn delay={0.06}>
         <section className="space-y-2.5">
-          <h2 className="px-1 font-heading text-lg font-medium">Historial</h2>
+          <h2 className="px-1 font-heading text-lg font-bold tracking-wide">Historial</h2>
           {isLoading ? (
             <Skeleton className="h-32 w-full rounded-2xl" />
           ) : items.length === 0 ? (
-            <p className="px-1 text-sm text-muted-foreground">Todavía no tienes membresías registradas.</p>
+            <EmptyState icon={IdCard} title="Sin membresías registradas" compact className="px-1" />
           ) : (
             <ul className="divide-y divide-foreground/6 overflow-hidden rounded-2xl bg-card/75 ring-1 ring-foreground/10">
               {items.map((sub) => {
@@ -151,7 +153,7 @@ function ActivePass({
           {gymName && (
             <p className="truncate text-xs font-semibold tracking-wider text-foreground/75 uppercase">{gymName}</p>
           )}
-          <p className="font-heading text-[28px] leading-tight font-semibold">{planName ?? "Tu plan"}</p>
+          <p className="font-heading text-[30px] leading-tight font-extrabold tracking-wide uppercase">{planName ?? "Tu plan"}</p>
         </div>
         <span
           className={cn(

@@ -1,9 +1,10 @@
 import uuid
 from datetime import date, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import local_today
 from app.deps.pagination import PaginationParams, paginate
 from app.models.enums import PaymentStatus, PaymentType, SubscriptionStatus
 from app.models.payment import Payment
@@ -32,23 +33,20 @@ class PaymentAmountMismatchError(Exception):
     pass
 
 
-async def _supersede_active_subscriptions(
+async def _latest_valid_end(
     db: AsyncSession, gym_id: uuid.UUID, user_id: uuid.UUID
-) -> None:
-    """Cancels any ACTIVE/PENDING subscription this member already has in
-    this gym before a new one is created — covers both a plan switch
-    mid-cycle (no proration: the old one just stops, the new one is billed
-    in full, same as before) and a renewal (the expiring/expired sub gets
-    formally closed instead of two subscriptions silently coexisting)."""
+) -> date | None:
+    """End date of the member's furthest-reaching subscription that still
+    grants (or will grant) access — ACTIVE/PENDING and not yet over."""
     result = await db.execute(
-        select(MemberSubscription).where(
+        select(func.max(MemberSubscription.end_date)).where(
             MemberSubscription.gym_id == gym_id,
             MemberSubscription.user_id == user_id,
             MemberSubscription.status.in_([SubscriptionStatus.ACTIVE, SubscriptionStatus.PENDING]),
+            MemberSubscription.end_date >= local_today(),
         )
     )
-    for existing in result.scalars().all():
-        existing.status = SubscriptionStatus.CANCELLED
+    return result.scalar_one_or_none()
 
 
 async def create_subscription_row(
@@ -60,7 +58,7 @@ async def create_subscription_row(
     *,
     branch_id: uuid.UUID | None = None,
 ) -> MemberSubscription:
-    """Just the MemberSubscription insert, with no payment attached — shared
+    """The MemberSubscription insert, with no payment attached — shared
     by the admin-recorded flow below (which creates a COMPLETED Payment in
     the same call) and payment_service.approve_payment (which is approving a
     Payment that already exists as a member-submitted claim)."""
@@ -70,10 +68,15 @@ async def create_subscription_row(
             f"El plan '{membership.name}' está desactivado y no admite nuevas suscripciones"
         )
 
-    await _supersede_active_subscriptions(db, gym_id, user_id)
+    # Renewing (or switching plans) while a subscription is still running
+    # queues the new one right after it instead of cancelling it: paying
+    # early must never cost the member the days they already paid for.
+    latest_end = await _latest_valid_end(db, gym_id, user_id)
+    if latest_end is not None and start_date <= latest_end:
+        start_date = latest_end + timedelta(days=1)
 
     end_date = start_date + timedelta(days=membership.duration_days)
-    status = SubscriptionStatus.ACTIVE if start_date <= date.today() else SubscriptionStatus.PENDING
+    status = SubscriptionStatus.ACTIVE if start_date <= local_today() else SubscriptionStatus.PENDING
 
     subscription = MemberSubscription(
         gym_id=gym_id,

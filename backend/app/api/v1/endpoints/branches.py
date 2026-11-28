@@ -18,7 +18,7 @@ router = APIRouter(prefix="/branches", tags=["branches"])
 require_gym_admin = require_role([UserRole.GYM_ADMIN])
 require_operator = require_role([UserRole.GYM_ADMIN, UserRole.BRANCH_MANAGER])
 read_roles = require_role(
-    [UserRole.GYM_ADMIN, UserRole.BRANCH_MANAGER, UserRole.TRAINER, UserRole.NUTRITIONIST, UserRole.MEMBER]
+    [UserRole.GYM_ADMIN, UserRole.BRANCH_MANAGER, UserRole.TRAINER, UserRole.NUTRITIONIST, UserRole.INSTRUCTOR, UserRole.MEMBER]
 )
 
 

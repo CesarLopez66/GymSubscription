@@ -5,6 +5,7 @@ from decimal import Decimal
 from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import local_today
 from app.deps.pagination import PaginationParams, paginate
 from app.models.enums import DiscountType
 from app.models.membership import Membership
@@ -57,9 +58,16 @@ async def get_promotion(db: AsyncSession, gym_id: uuid.UUID, promotion_id: uuid.
 
 
 async def list_promotions(
-    db: AsyncSession, gym_id: uuid.UUID, pagination: PaginationParams
+    db: AsyncSession, gym_id: uuid.UUID, pagination: PaginationParams, *, only_current: bool = False
 ) -> tuple[list[Promotion], int]:
+    """`only_current` limits the list to promotions in effect today (active
+    and within their date range)."""
     base_query = select(Promotion).where(Promotion.gym_id == gym_id)
+    if only_current:
+        today = local_today()
+        base_query = base_query.where(
+            Promotion.is_active.is_(True), Promotion.start_date <= today, Promotion.end_date >= today
+        )
     return await paginate(
         db, base_query, Promotion.created_at.desc(), Promotion.id, pagination=pagination
     )
@@ -103,7 +111,7 @@ async def get_applicable_promotion(
 ) -> Promotion | None:
     """The live promotion (if any) for this plan today. A plan-specific
     promotion wins over a gym-wide one; promotions never stack."""
-    today = date.today()
+    today = local_today()
     result = await db.execute(
         select(Promotion).where(
             Promotion.gym_id == gym_id,

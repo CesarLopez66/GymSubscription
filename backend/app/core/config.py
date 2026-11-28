@@ -35,11 +35,24 @@ class Settings(BaseSettings):
     # only ever reaches the backend log, never a real inbox.
     FRONTEND_URL: str = "http://localhost:3000"
 
+    # Outgoing email (password reset). Leave SMTP_HOST empty to only log
+    # messages, as in local development.
+    SMTP_HOST: str = ""
+    SMTP_PORT: int = 587
+    SMTP_USER: str = ""
+    SMTP_PASSWORD: str = ""
+    SMTP_FROM: str = "GymOps Ai <no-reply@gymops.ai>"
+    SMTP_STARTTLS: bool = True
+
     # Root domain gyms are routed under, e.g. "subgym.io" so
     # "acme.subgym.io" resolves to tenant subdomain "acme". Hosts that don't
     # end in this suffix (localhost, bare IPs, the apex domain itself) yield
     # no subdomain hint.
     BASE_DOMAIN: str = "subgym.io"
+
+    # IANA timezone of the gyms' calendar: "today", expirations and per-day
+    # stats follow this, not the server's UTC clock.
+    APP_TIMEZONE: str = "America/La_Paz"
 
     # Redis TTL for the cached "does this member have an active subscription"
     # lookup used by the check-in endpoint to stay well under 200ms.
@@ -57,6 +70,8 @@ class Settings(BaseSettings):
     # Public, unauthenticated signup — tighter window since there's no
     # account yet to attribute abuse to.
     RATE_LIMIT_GYM_REGISTRATION: str = "5/3600"
+    # Public, unauthenticated class sign-up for outside guests.
+    RATE_LIMIT_PUBLIC_CLASS_BOOKING: str = "10/3600"
 
     # LLM used to generate workout routines from a physical evaluation
     # (workout_llm_service.py) — only "ollama" is implemented.
@@ -67,6 +82,9 @@ class Settings(BaseSettings):
     # How often the in-process background loop (scheduler_service) expires
     # stale subscriptions and generates expiring-soon notifications.
     SCHEDULER_INTERVAL_SECONDS: int = 3600
+    # Separate, tighter loop for group-class reminders: the 2-hours-before
+    # notice can't wait for the hourly run above.
+    CLASS_REMINDER_INTERVAL_SECONDS: int = 300
 
 
 @lru_cache

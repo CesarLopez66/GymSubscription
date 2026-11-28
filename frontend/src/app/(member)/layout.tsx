@@ -1,17 +1,17 @@
 "use client"
 
-import Image from "next/image"
 import { usePathname } from "next/navigation"
-import { AnimatePresence, motion } from "framer-motion"
 import { LogOut } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { MemberBottomNav } from "@/components/shared/member-bottom-nav"
-import { NotificationBell } from "@/components/shared/notification-bell"
-import { RequireAuth } from "@/components/shared/require-auth"
+import { useGymTheme } from "@/components/layout/app-shell"
+import { MemberBottomNav } from "@/components/layout/member-bottom-nav"
+import { NotificationBell } from "@/components/feedback/notification-bell"
+import { RequireAuth } from "@/components/auth/require-auth"
 import { useLogout } from "@/hooks/use-auth"
 import { useMyGym } from "@/hooks/use-gyms"
 import { useStoredGymName } from "@/hooks/use-stored-gym-name"
+import { useAuthStore } from "@/store/auth-store"
 
 // Unlike before the bottom-nav split, MembershipGate is no longer applied
 // here for every tab: the Escáner and Membresía tabs must stay reachable
@@ -29,25 +29,20 @@ export default function MemberLayout({ children }: { children: React.ReactNode }
 function MemberShell({ children }: { children: React.ReactNode }) {
   const logout = useLogout()
   const pathname = usePathname()
+  // Same gym branding as the staff panels (AppShell): without it a member
+  // only ever saw the default purple, whatever colors their gym picked.
+  useGymTheme()
   const { data: gym } = useMyGym()
   // Instant-paint fallback while GET /gyms/me is in flight — see the
-  // matching comment on HeaderBrand in components/shared/app-shell.tsx.
-  const cachedName = useStoredGymName(true)
+  // matching comment on HeaderBrand in components/layout/app-shell.tsx.
+  const cachedName = useStoredGymName(useAuthStore((s) => s.user?.gym_id ?? null))
   const gymName = gym?.name ?? cachedName
 
   return (
     <div className="bg-gym-radial relative mx-auto flex h-dvh w-full max-w-lg flex-col overflow-hidden">
-      <Image
-        src="/images/gym-background.jpg"
-        alt=""
-        fill
-        priority
-        sizes="(max-width: 512px) 100vw, 512px"
-        className="-z-10 scale-110 object-cover blur-xl"
-      />
-      <div className="absolute inset-0 -z-10 bg-linear-to-b from-background/92 via-background/90 to-background" />
+      <div aria-hidden className="bg-app-backdrop absolute inset-0 -z-10" />
       <header className="relative flex h-14 shrink-0 items-center justify-between gap-2 border-b bg-sidebar/85 pr-2 pl-4 text-sidebar-foreground backdrop-blur-sm">
-        <span className="min-w-0 truncate font-heading text-[22px] leading-none font-semibold text-gradient-gym">
+        <span className="min-w-0 truncate font-heading text-[22px] leading-none font-bold tracking-wide text-gradient-gym">
           {gymName ?? "Mi panel"}
         </span>
         <div className="flex items-center">
@@ -64,18 +59,10 @@ function MemberShell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
       <main className="relative min-h-0 flex-1 overflow-y-auto px-4 pt-5 pb-6">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={pathname}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-            className="space-y-4"
-          >
-            {children}
-          </motion.div>
-        </AnimatePresence>
+        {/* Enter-only CSS fade — see the matching note in app-shell.tsx. */}
+        <div key={pathname} className="animate-page-in space-y-4">
+          {children}
+        </div>
       </main>
       <MemberBottomNav />
     </div>

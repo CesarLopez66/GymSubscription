@@ -8,6 +8,10 @@ class UserRole(str, enum.Enum):
     BRANCH_MANAGER = "BRANCH_MANAGER"
     TRAINER = "TRAINER"
     NUTRITIONIST = "NUTRITIONIST"
+    # Teaches group classes (pilates, spinning, ...) — sees and takes
+    # attendance for their own sessions, nothing of clients' routines or
+    # nutrition the way a TRAINER/NUTRITIONIST does.
+    INSTRUCTOR = "INSTRUCTOR"
     MEMBER = "MEMBER"
 
 
@@ -115,3 +119,16 @@ class DayOfWeek(str, enum.Enum):
     FRIDAY = "FRIDAY"
     SATURDAY = "SATURDAY"
     SUNDAY = "SUNDAY"
+
+
+class ClassSessionStatus(str, enum.Enum):
+    SCHEDULED = "SCHEDULED"
+    CANCELLED = "CANCELLED"
+
+
+class ClassBookingStatus(str, enum.Enum):
+    CONFIRMED = "CONFIRMED"
+    WAITLISTED = "WAITLISTED"
+    CANCELLED = "CANCELLED"
+    ATTENDED = "ATTENDED"
+    NO_SHOW = "NO_SHOW"

@@ -5,13 +5,14 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.enums import PaymentMethod, SubscriptionStatus
+from app.core.clock import local_today
 
 
 class SubscriptionCreate(BaseModel):
     user_id: uuid.UUID
     membership_id: uuid.UUID
     branch_id: uuid.UUID | None = None
-    start_date: date = Field(default_factory=date.today)
+    start_date: date = Field(default_factory=local_today)
     # Assigning a plan and charging for it are one atomic step: the amount
     # must match the plan's price (after any live promotion discount) or the
     # request is rejected — a subscription never gets created without a

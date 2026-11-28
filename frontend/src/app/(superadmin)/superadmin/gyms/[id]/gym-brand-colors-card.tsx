@@ -3,9 +3,10 @@
 import * as React from "react"
 import { toast } from "sonner"
 
+import { DEFAULT_SECONDARY_HEX } from "@/lib/gym-theme"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { ColorInput } from "@/components/shared/color-input"
+import { ColorInput } from "@/components/forms/color-input"
 import { ApiError } from "@/lib/api-client"
 import type { Gym } from "@/lib/types"
 import { useUpdateGym } from "@/hooks/use-gyms"
@@ -58,7 +59,7 @@ export function GymBrandColorsCard({ gym }: { gym: Gym }) {
             label="Color secundario"
             value={secondaryColor}
             onChange={setSecondaryColor}
-            fallback="#a855f7"
+            fallback={DEFAULT_SECONDARY_HEX}
           />
         </div>
         <Button size="sm" disabled={!colorsChanged || updateGym.isPending} onClick={handleSaveColors}>

@@ -1,23 +1,35 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Oswald } from "next/font/google";
+import { Barlow_Condensed, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { GYM_THEME_STORAGE_KEY } from "@/lib/gym-theme";
-import { Providers } from "@/components/providers";
-import { VersionBadge } from "@/components/shared/version-badge";
+import { AUTH_STORAGE_KEY, GYM_SCOPED_PATH_PREFIXES, GYM_THEME_STORAGE_KEY } from "@/lib/gym-theme";
+import { Providers } from "@/components/layout/providers";
+import { VersionBadge } from "@/components/brand/version-badge";
 
 // Applies the last-known gym brand colors synchronously, before React
-// hydrates or the browser paints — otherwise the page flashes the app's
-// default purple theme for however long GET /gyms/me takes to resolve, then
+// hydrates or the browser paints — otherwise a gym's screen flashes the
+// app's default theme for however long GET /gyms/me takes to resolve, then
 // jumps to the gym's real colors once useGymTheme's effect (app-shell.tsx)
-// runs. Mirrors that effect's CSS custom properties and readableForeground
-// math by hand since this has to run as a vanilla script, before any React
-// code (including that effect) exists — keep the two in sync.
+// runs. Follows the color rule in lib/gym-theme.ts: only on that gym's own
+// screens and only for a signed-in user of that same gym — never on login,
+// registration or the superadmin panel. Mirrors that effect's CSS custom
+// properties and readableForeground math by hand since this has to run as a
+// vanilla script, before any React code (including that effect) exists —
+// keep the two in sync.
 const GYM_THEME_SCRIPT = `
 (function() {
   try {
+    var path = location.pathname;
+    var scoped = ${JSON.stringify(GYM_SCOPED_PATH_PREFIXES)}.some(function(p) {
+      return path === p || path.indexOf(p + "/") === 0;
+    });
+    if (!scoped) return;
     var raw = localStorage.getItem(${JSON.stringify(GYM_THEME_STORAGE_KEY)});
-    if (!raw) return;
-    var theme = JSON.parse(raw);
+    var auth = localStorage.getItem(${JSON.stringify(AUTH_STORAGE_KEY)});
+    if (!raw || !auth) return;
+    var user = (JSON.parse(auth).state || {}).user;
+    if (!user || !user.gym_id) return;
+    var theme = JSON.parse(raw)[user.gym_id];
+    if (!theme) return;
     var root = document.documentElement.style;
     function readableForeground(hex) {
       var r = parseInt(hex.slice(1, 3), 16) / 255;
@@ -55,13 +67,13 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-// Bold, condensed display face for headings (Card/Dialog titles, the login
-// hero) — distinct from Geist Sans on body text so the product reads with
-// an athletic, gym-branding voice instead of a generic SaaS-kit look.
-const oswald = Oswald({
-  variable: "--font-oswald",
+// Athletic display face for every heading, page title and headline number
+// — the condensed, heavy cut reads like gym signage and scoreboards, while
+// Geist Sans keeps long body text and tables easy to read.
+const barlowCondensed = Barlow_Condensed({
+  variable: "--font-display",
   subsets: ["latin"],
-  weight: ["500", "600", "700"],
+  weight: ["600", "700", "800"],
 });
 
 export const metadata: Metadata = {
@@ -73,7 +85,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es"
-      className={`${geistSans.variable} ${geistMono.variable} ${oswald.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${barlowCondensed.variable} h-full antialiased`}
       // The pre-hydration script below sets brand-color CSS custom
       // properties directly on this element's `style` before React
       // hydrates, so its server-rendered (empty) style never matches the

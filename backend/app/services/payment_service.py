@@ -2,9 +2,10 @@ import json
 import uuid
 from datetime import date, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import local_day_sql, local_today
 from app.core.config import settings
 from app.core.redis_client import redis_client
 from app.deps.pagination import PaginationParams, paginate
@@ -28,6 +29,10 @@ class InvalidPaymentReferenceError(Exception):
 
 
 class PaymentAmountMismatchError(Exception):
+    pass
+
+
+class DuplicatePaymentClaimError(Exception):
     pass
 
 
@@ -193,7 +198,7 @@ async def get_daily_revenue(
     if cached is not None:
         return json.loads(cached)
 
-    day_col = func.date_trunc("day", Payment.created_at).label("day")
+    day_col = local_day_sql(Payment.created_at).label("day")
     conditions = [
         Payment.gym_id == gym_id,
         Payment.status == PaymentStatus.COMPLETED,
@@ -214,7 +219,7 @@ async def get_daily_revenue(
 
 
 def _last_n_days_iso(days: int) -> list[str]:
-    today = date.today()
+    today = local_today()
     return [(today - timedelta(days=offset)).isoformat() for offset in range(days - 1, -1, -1)]
 
 
@@ -231,12 +236,35 @@ async def create_self_payment_claim(
             f"El plan '{membership.name}' está desactivado y no admite nuevos pagos"
         )
 
+    # One receipt in review at a time: approving two claims for the same
+    # payment would create two subscriptions for one transfer.
+    pending_result = await db.execute(
+        select(Payment.id).where(
+            Payment.gym_id == gym_id,
+            Payment.user_id == user_id,
+            Payment.payment_type == PaymentType.MEMBERSHIP,
+            Payment.status == PaymentStatus.PENDING,
+        )
+    )
+    if pending_result.first() is not None:
+        raise DuplicatePaymentClaimError(
+            "Ya tienes un comprobante en revisión. Espera a que la recepción lo apruebe o lo rechace."
+        )
+
+    member_result = await db.execute(select(User).where(User.id == user_id))
+    member = member_result.scalar_one_or_none()
+    member_name = member.full_name if member else "Un miembro"
+    # Filed under the member's own branch so that branch's manager — the
+    # one who actually handles payments day to day — sees and approves it.
+    branch_id = member.branch_id if member else None
+
     promotion = await promotion_service.get_applicable_promotion(db, gym_id, data.membership_id)
     amount = promotion_service.apply_discount(membership.price, promotion)
 
     payment = Payment(
         gym_id=gym_id,
         user_id=user_id,
+        branch_id=branch_id,
         membership_id=data.membership_id,
         payment_type=PaymentType.MEMBERSHIP,
         payment_method=data.payment_method,
@@ -250,17 +278,23 @@ async def create_self_payment_claim(
     await db.flush()
     await db.refresh(payment)
 
-    admins_result = await db.execute(
-        select(User).where(User.gym_id == gym_id, User.roles.any(UserRole.GYM_ADMIN))
+    # Everyone who can approve it: gym admins plus that branch's managers.
+    reviewers_query = select(User).where(
+        User.gym_id == gym_id,
+        User.is_active.is_(True),
+        or_(
+            User.roles.any(UserRole.GYM_ADMIN),
+            and_(User.roles.any(UserRole.BRANCH_MANAGER), User.branch_id == branch_id)
+            if branch_id is not None
+            else false(),
+        ),
     )
-    member_result = await db.execute(select(User).where(User.id == user_id))
-    member = member_result.scalar_one_or_none()
-    member_name = member.full_name if member else "Un miembro"
-    for admin in admins_result.scalars().all():
+    reviewers_result = await db.execute(reviewers_query)
+    for reviewer in reviewers_result.scalars().all():
         await notification_service.create_notification(
             db,
             gym_id=gym_id,
-            user_id=admin.id,
+            user_id=reviewer.id,
             kind="payment_pending",
             title="Nuevo comprobante de pago",
             body=f"{member_name} envió un comprobante de pago para '{membership.name}' — revísalo en Pagos.",
@@ -278,7 +312,7 @@ async def approve_payment(db: AsyncSession, gym_id: uuid.UUID, payment_id: uuid.
         raise InvalidPaymentReferenceError("El pago no tiene un miembro o plan asociado")
 
     subscription = await subscription_service.create_subscription_row(
-        db, gym_id, payment.user_id, payment.membership_id, date.today(), branch_id=payment.branch_id
+        db, gym_id, payment.user_id, payment.membership_id, local_today(), branch_id=payment.branch_id
     )
 
     payment.status = PaymentStatus.COMPLETED

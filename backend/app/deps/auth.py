@@ -1,12 +1,13 @@
 import uuid
 from collections.abc import Callable
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.database import get_db, set_rls_context
 from app.core.middleware import TenantHint, get_tenant_hint
 from app.core.security import TokenType, decode_token
@@ -17,8 +18,18 @@ from app.services.gym_service import is_gym_blocked
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
+# What a GYM_ADMIN of a suspended/cancelled gym can still reach: their own
+# session, the gym record, the platform-subscription screen (to pay and get
+# reactivated) and their notifications (where the suspension notice lands).
+# Everything else stays blocked until the superadmin reactivates the gym.
+_BLOCKED_ADMIN_ALLOWED_PREFIXES = tuple(
+    f"{settings.API_V1_PREFIX}{path}"
+    for path in ("/auth/", "/gyms/me", "/gym-subscriptions", "/notifications")
+)
+
 
 async def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: AsyncSession = Depends(get_db),
     tenant_hint: TenantHint = Depends(get_tenant_hint),
@@ -86,7 +97,14 @@ async def get_current_user(
     # valid for ACCESS_TOKEN_EXPIRE_MINUTES after issuance, so without this a
     # gym suspended mid-session would keep working until that token expired
     # on its own. SUPERADMIN (gym_id=None) is never gated by this.
-    if user.gym_id is not None and await is_gym_blocked(db, user.gym_id):
+    if (
+        user.gym_id is not None
+        and await is_gym_blocked(db, user.gym_id)
+        and not (
+            UserRole.GYM_ADMIN in user.roles
+            and request.url.path.startswith(_BLOCKED_ADMIN_ALLOWED_PREFIXES)
+        )
+    ):
         # A dedicated header, not the (translatable, editable) detail
         # message, is what the frontend keys off of to tell this apart from
         # an ordinary "you can't do that" 403 and react to it specially

@@ -4,9 +4,10 @@ import * as React from "react"
 import { Flame, ScanLine, TrendingDown, TrendingUp } from "lucide-react"
 import { Line, LineChart, ResponsiveContainer, Tooltip as RechartsTooltip, XAxis, YAxis } from "recharts"
 
+import { PageTitle } from "@/components/layout/page-title"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { FadeIn } from "@/components/shared/motion"
-import { MembershipGate } from "@/components/shared/membership-gate"
+import { FadeIn } from "@/components/motion"
+import { MembershipGate } from "@/components/member/membership-gate"
 import { useCheckIns } from "@/hooks/use-checkins"
 import { useEvaluations } from "@/hooks/use-evaluations"
 
@@ -54,10 +55,9 @@ export default function MemberStatsPage() {
     <MembershipGate>
     <div className="space-y-6">
       <FadeIn>
-        <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-          <TrendingUp className="size-5 text-primary" />
+        <PageTitle icon={TrendingUp}>
           Tu progreso
-        </h1>
+        </PageTitle>
       </FadeIn>
 
       <FadeIn delay={0.02}>

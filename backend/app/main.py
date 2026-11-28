@@ -10,7 +10,7 @@ from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.middleware import TenantContextMiddleware
 from app.core.redis_client import close_redis, redis_client
-from app.services.scheduler_service import run_periodic_tasks_standalone
+from app.services.scheduler_service import run_class_reminders_standalone, run_periodic_tasks_standalone
 
 # Uvicorn only configures its own "uvicorn"/"uvicorn.access"/"uvicorn.error"
 # loggers — every `logging.getLogger(__name__)` elsewhere in this app (the
@@ -45,12 +45,22 @@ async def _scheduler_loop() -> None:
         await asyncio.sleep(settings.SCHEDULER_INTERVAL_SECONDS)
 
 
+async def _class_reminder_loop() -> None:
+    while True:
+        try:
+            await run_class_reminders_standalone()
+        except Exception:
+            logger.exception("scheduler_service: class reminder run failed")
+        await asyncio.sleep(settings.CLASS_REMINDER_INTERVAL_SECONDS)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     await redis_client.ping()
-    task = asyncio.create_task(_scheduler_loop())
+    tasks = [asyncio.create_task(_scheduler_loop()), asyncio.create_task(_class_reminder_loop())]
     yield
-    task.cancel()
+    for task in tasks:
+        task.cancel()
     await close_redis()
 
 

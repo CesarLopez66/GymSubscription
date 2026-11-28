@@ -24,10 +24,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { BranchSelect } from "@/components/shared/branch-select"
-import { FadeIn } from "@/components/shared/motion"
-import { MemberPicker } from "@/components/shared/member-picker"
-import { PlanPriceLabel } from "@/components/shared/plan-price-label"
+import { BranchSelect } from "@/components/forms/branch-select"
+import { FadeIn } from "@/components/motion"
+import { MemberPicker } from "@/components/forms/member-picker"
+import { PlanPriceLabel } from "@/components/data-display/plan-price-label"
 import { ApiError } from "@/lib/api-client"
 import { PAYMENT_TYPE_LABELS } from "@/lib/labels"
 import { applicablePromotion, discountedPrice } from "@/lib/promotions"

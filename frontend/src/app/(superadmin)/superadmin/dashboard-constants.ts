@@ -10,4 +10,4 @@ export const CHART_COLORS = [
 
 // SUPERADMIN is intentionally excluded: it's never tied to a gym_id, so it
 // never appears in a per-gym breakdown.
-export const GYM_ROLE_ORDER: UserRole[] = ["GYM_ADMIN", "BRANCH_MANAGER", "TRAINER", "NUTRITIONIST", "MEMBER"]
+export const GYM_ROLE_ORDER: UserRole[] = ["GYM_ADMIN", "BRANCH_MANAGER", "TRAINER", "NUTRITIONIST", "INSTRUCTOR", "MEMBER"]

@@ -2,11 +2,15 @@
 
 import * as React from "react"
 
+import { Users } from "lucide-react"
+
+import { EmptyState } from "@/components/feedback/empty-state"
+import { PageTitle } from "@/components/layout/page-title"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { BranchFilter } from "@/components/shared/branch-filter"
-import { FadeIn, StaggerGroup, StaggerItem } from "@/components/shared/motion"
+import { BranchFilter } from "@/components/forms/branch-filter"
+import { FadeIn, StaggerGroup, StaggerItem } from "@/components/motion"
 import { useAuthStore } from "@/store/auth-store"
 import { useBranchFilterStore } from "@/store/branch-filter-store"
 import { ROLE_LABELS } from "@/lib/labels"
@@ -30,7 +34,7 @@ export default function MembersPage() {
   return (
     <div className="space-y-6">
       <FadeIn className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Personas</h1>
+        <PageTitle icon={Users}>Personas</PageTitle>
         <div className="flex items-center gap-2">
           <BranchFilter />
           <AddPersonDialog section={section} />
@@ -80,9 +84,7 @@ export default function MembersPage() {
                   </StaggerItem>
                 ))}
                 {users.length === 0 && (
-                  <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-3">
-                    Todavía no hay nadie aquí.
-                  </p>
+                  <EmptyState icon={Users} title="Todavía no hay nadie aquí" description="Agrégalos con el botón de arriba." className="sm:col-span-2 lg:col-span-3" />
                 )}
               </StaggerGroup>
             )}

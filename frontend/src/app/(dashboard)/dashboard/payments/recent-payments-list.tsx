@@ -2,21 +2,22 @@
 
 import * as React from "react"
 import { toast } from "sonner"
-import { Ban, RotateCcw } from "lucide-react"
+import { Ban, Receipt, RotateCcw } from "lucide-react"
 
+import { EmptyState } from "@/components/feedback/empty-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { ConfirmDialog } from "@/components/shared/confirm-dialog"
-import { EntityCard } from "@/components/shared/entity-card"
-import { FadeIn, StaggerGroup, StaggerItem } from "@/components/shared/motion"
+import { ConfirmDialog } from "@/components/dialogs/confirm-dialog"
+import { FadeIn } from "@/components/motion"
 import { ApiError } from "@/lib/api-client"
 import { PAYMENT_STATUS_BADGE_CLASSES } from "@/lib/badge-colors"
 import { formatCurrency } from "@/lib/currency"
 import { formatRelativeDate } from "@/lib/format"
 import { PAYMENT_METHOD_LABELS, PAYMENT_STATUS_LABELS, PAYMENT_TYPE_LABELS } from "@/lib/labels"
 import type { Payment, PaymentStatus } from "@/lib/types"
+import { cn } from "@/lib/utils"
 import { useUpdatePaymentStatus } from "@/hooks/use-payments"
 
 export function RecentPaymentsList({ payments, isLoading }: { payments: Payment[]; isLoading: boolean }) {
@@ -42,78 +43,67 @@ export function RecentPaymentsList({ payments, isLoading }: { payments: Payment[
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-24 w-full" />
+            <div className="space-y-2">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <Skeleton key={i} className="h-14 w-full rounded-xl" />
               ))}
             </div>
+          ) : payments.length === 0 ? (
+            <EmptyState icon={Receipt} title="Todavía no hay transacciones" compact />
           ) : (
-            <StaggerGroup className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <ul className="divide-y divide-foreground/6">
               {payments.map((p) => (
-                <StaggerItem key={p.id}>
-                  <EntityCard contentClassName="gap-2 p-3">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="font-medium">{formatCurrency(p.amount)}</span>
-                      <Badge className={PAYMENT_STATUS_BADGE_CLASSES[p.status]}>
-                        {PAYMENT_STATUS_LABELS[p.status]}
-                      </Badge>
+                <li key={p.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium tabular-nums">{formatCurrency(p.amount)}</p>
+                    <p className="truncate text-[13px] text-muted-foreground">
+                      {PAYMENT_TYPE_LABELS[p.payment_type]} · {PAYMENT_METHOD_LABELS[p.payment_method]} ·{" "}
+                      {formatRelativeDate(p.created_at)}
+                    </p>
+                  </div>
+                  <Badge className={cn("shrink-0", PAYMENT_STATUS_BADGE_CLASSES[p.status])}>
+                    {PAYMENT_STATUS_LABELS[p.status]}
+                  </Badge>
+                  {p.status === "COMPLETED" && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={updateStatus.isPending}
+                      onClick={() => setRefundTarget(p.id)}
+                    >
+                      <RotateCcw className="size-3.5" />
+                      Reembolsar
+                    </Button>
+                  )}
+                  {p.status === "PENDING" && !p.membership_id && (
+                    <div className="flex gap-1">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={updateStatus.isPending}
+                        onClick={() => handleStatus(p.id, "COMPLETED", "Pago marcado como completado")}
+                      >
+                        Completar
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={updateStatus.isPending}
+                        onClick={() => handleStatus(p.id, "FAILED", "Pago marcado como cancelado")}
+                      >
+                        <Ban className="size-3.5" />
+                        Cancelar
+                      </Button>
                     </div>
-                    <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                      <span>
-                        {PAYMENT_TYPE_LABELS[p.payment_type]} · {PAYMENT_METHOD_LABELS[p.payment_method]}
-                      </span>
-                      <span>{formatRelativeDate(p.created_at)}</span>
-                    </div>
-                    {(p.status === "COMPLETED" || p.status === "PENDING") && (
-                      <div className="flex justify-end gap-1 border-t pt-2">
-                        {p.status === "COMPLETED" && (
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            disabled={updateStatus.isPending}
-                            onClick={() => setRefundTarget(p.id)}
-                          >
-                            <RotateCcw className="size-3.5" />
-                            Reembolsar
-                          </Button>
-                        )}
-                        {p.status === "PENDING" && !p.membership_id && (
-                          <>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              disabled={updateStatus.isPending}
-                              onClick={() => handleStatus(p.id, "COMPLETED", "Pago marcado como completado")}
-                            >
-                              Completar
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              disabled={updateStatus.isPending}
-                              onClick={() => handleStatus(p.id, "FAILED", "Pago marcado como cancelado")}
-                            >
-                              <Ban className="size-3.5" />
-                              Cancelar
-                            </Button>
-                          </>
-                        )}
-                        {p.status === "PENDING" && p.membership_id && (
-                          <span className="text-xs text-muted-foreground">
-                            Ver en &quot;Pendientes de aprobación&quot; arriba
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </EntityCard>
-                </StaggerItem>
+                  )}
+                  {p.status === "PENDING" && p.membership_id && (
+                    <span className="w-full text-xs text-muted-foreground sm:w-auto">
+                      Apruébalo en &quot;Pendientes de aprobación&quot;
+                    </span>
+                  )}
+                </li>
               ))}
-              {payments.length === 0 && (
-                <p className="text-sm text-muted-foreground sm:col-span-2">
-                  Todavía no hay transacciones.
-                </p>
-              )}
-            </StaggerGroup>
+            </ul>
           )}
         </CardContent>
       </Card>

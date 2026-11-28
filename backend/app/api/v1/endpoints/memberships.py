@@ -16,8 +16,10 @@ from app.services.membership_service import MembershipInUseError, MembershipNotF
 router = APIRouter(prefix="/memberships", tags=["memberships"])
 
 require_gym_admin = require_role([UserRole.GYM_ADMIN])
+# BRANCH_MANAGER reads plans because it sells them (POST /payments,
+# POST /subscriptions are open to it); only GYM_ADMIN edits them.
 read_roles = require_role(
-    [UserRole.GYM_ADMIN, UserRole.TRAINER, UserRole.NUTRITIONIST, UserRole.MEMBER]
+    [UserRole.GYM_ADMIN, UserRole.BRANCH_MANAGER, UserRole.TRAINER, UserRole.NUTRITIONIST, UserRole.MEMBER]
 )
 
 

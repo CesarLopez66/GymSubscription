@@ -20,6 +20,10 @@ from app.services.promotion_service import (
 router = APIRouter(prefix="/promotions", tags=["promotions"])
 
 require_gym_admin = require_role([UserRole.GYM_ADMIN])
+# A BRANCH_MANAGER applies promotions when it sells a plan, and a MEMBER sees
+# its discounted price before paying — both only ever get the promotions in
+# effect today (see list_promotions); creating/editing stays GYM_ADMIN-only.
+read_roles = require_role([UserRole.GYM_ADMIN, UserRole.BRANCH_MANAGER, UserRole.MEMBER])
 
 
 @router.post("", response_model=PromotionRead, status_code=status.HTTP_201_CREATED)
@@ -41,9 +45,13 @@ async def list_promotions(
     db: AsyncSession = Depends(get_db),
     gym_id: uuid.UUID = Depends(get_tenant_gym_id),
     pagination: PaginationParams = Depends(pagination_params),
-    _: User = Depends(require_gym_admin),
+    current_user: User = Depends(read_roles),
 ) -> Page[PromotionRead]:
-    promotions, total = await promotion_service.list_promotions(db, gym_id, pagination)
+    # Drafts, scheduled and switched-off promotions are the admin's business.
+    only_current = UserRole.GYM_ADMIN not in current_user.roles
+    promotions, total = await promotion_service.list_promotions(
+        db, gym_id, pagination, only_current=only_current
+    )
     return Page.create(
         items=[PromotionRead.model_validate(p) for p in promotions],
         total=total,

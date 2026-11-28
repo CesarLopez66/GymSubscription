@@ -1,6 +1,7 @@
 import { create } from "zustand"
 import { createJSONStorage, persist } from "zustand/middleware"
 
+import { AUTH_STORAGE_KEY } from "@/lib/gym-theme"
 import type { User } from "@/lib/types"
 
 interface ImpersonationStash {
@@ -66,7 +67,7 @@ export const useAuthStore = create<AuthState>()(
       },
     }),
     {
-      name: "subgym-auth",
+      name: AUTH_STORAGE_KEY,
       // Bumped when `User.role` (scalar) became `User.roles` (array) — a
       // browser with a session persisted before that change has a `user`
       // object shaped like the old API, and `user.roles.some(...)` in

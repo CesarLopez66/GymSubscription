@@ -4,6 +4,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import local_today
 from app.core.database import get_db
 from app.deps.auth import get_current_active_user, get_effective_branch_id, get_tenant_gym_id, require_role
 from app.deps.branch_scope import ensure_user_in_branch
@@ -105,7 +106,7 @@ async def set_item_completion(
 ) -> None:
     try:
         await workout_service.set_item_completion(
-            db, gym_id, current_user.id, item_id, payload.target_date or date.today(), payload.completed
+            db, gym_id, current_user.id, item_id, payload.target_date or local_today(), payload.completed
         )
     except WorkoutItemNotFoundError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
@@ -119,7 +120,7 @@ async def list_completions(
     current_user: User = Depends(require_member),
 ) -> list[uuid.UUID]:
     return await workout_service.list_completed_item_ids(
-        db, gym_id, current_user.id, target_date or date.today()
+        db, gym_id, current_user.id, target_date or local_today()
     )
 
 

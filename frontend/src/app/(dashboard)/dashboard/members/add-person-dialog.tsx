@@ -26,7 +26,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { BranchSelect } from "@/components/shared/branch-select"
+import { BranchSelect } from "@/components/forms/branch-select"
 import { ApiError } from "@/lib/api-client"
 import { ROLE_LABELS } from "@/lib/labels"
 import { assignableStaffRoles } from "@/lib/role-permissions"

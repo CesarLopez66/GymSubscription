@@ -11,3 +11,6 @@ frontend/.next/
 frontend/.env.local
 
 .DS_Store
+
+# Credenciales locales de prueba (no versionar)
+CREDENCIALES.local.md

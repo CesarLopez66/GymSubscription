@@ -1,8 +1,11 @@
 "use client"
 
+import { Wallet } from "lucide-react"
+
+import { PageTitle } from "@/components/layout/page-title"
 import { Card } from "@/components/ui/card"
-import { BranchFilter } from "@/components/shared/branch-filter"
-import { AnimatedNumber, FadeIn } from "@/components/shared/motion"
+import { BranchFilter } from "@/components/forms/branch-filter"
+import { AnimatedNumber, FadeIn } from "@/components/motion"
 import { useBranchFilterStore } from "@/store/branch-filter-store"
 import { formatCurrency } from "@/lib/currency"
 import { useRevenueSummary, usePayments } from "@/hooks/use-payments"
@@ -19,14 +22,14 @@ export default function PaymentsPage() {
   return (
     <div className="space-y-6">
       <FadeIn className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Pagos y punto de venta</h1>
+        <PageTitle icon={Wallet}>Pagos y punto de venta</PageTitle>
         <div className="flex items-center gap-3">
           <BranchFilter />
-          <Card className="border-primary/30 bg-accent px-4 py-2">
+          <Card className="glow-primary bg-accent px-4 py-2">
             <p className="text-xs text-muted-foreground">
               Ingresos {branchId ? "de la sucursal" : "totales"}
             </p>
-            <p className="text-xl font-semibold text-gradient-primary">
+            <p className="font-heading text-2xl font-extrabold tracking-wide text-gradient-primary">
               {revenue ? (
                 <AnimatedNumber value={revenue.total_revenue} format={(n) => formatCurrency(n)} />
               ) : (

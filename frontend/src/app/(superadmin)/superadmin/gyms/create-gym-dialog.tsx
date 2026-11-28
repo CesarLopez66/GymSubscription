@@ -7,6 +7,7 @@ import { z } from "zod"
 import { toast } from "sonner"
 import { Plus } from "lucide-react"
 
+import { DEFAULT_SECONDARY_HEX } from "@/lib/gym-theme"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -32,7 +33,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { ColorInput } from "@/components/shared/color-input"
+import { ColorInput } from "@/components/forms/color-input"
 import { ApiError } from "@/lib/api-client"
 import { PLAN_TIER_LABELS } from "@/lib/labels"
 import type { SaaSPlanTier } from "@/lib/types"
@@ -196,7 +197,7 @@ export function CreateGymDialog() {
                     label="Color secundario"
                     value={field.value}
                     onChange={field.onChange}
-                    fallback="#a855f7"
+                    fallback={DEFAULT_SECONDARY_HEX}
                   />
                   <FormMessage />
                 </FormItem>

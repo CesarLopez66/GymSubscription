@@ -9,13 +9,15 @@ import {
   Tooltip as RechartsTooltip,
 } from "recharts"
 
+import { EmptyState } from "@/components/feedback/empty-state"
+import { PageTitle } from "@/components/layout/page-title"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Progress } from "@/components/ui/progress"
-import { FadeIn } from "@/components/shared/motion"
-import { MembershipGate } from "@/components/shared/membership-gate"
+import { FadeIn } from "@/components/motion"
+import { MembershipGate } from "@/components/member/membership-gate"
 import { useNutritionLog, useNutritionPlans, useUpsertNutritionLog } from "@/hooks/use-nutrition"
 
 const MACRO_COLORS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)"]
@@ -64,10 +66,9 @@ export default function MemberNutritionPage() {
     <MembershipGate>
     <div className="space-y-6">
       <FadeIn>
-        <h1 className="flex items-center gap-2 text-lg font-semibold tracking-tight">
-          <Apple className="size-5 text-primary" />
+        <PageTitle icon={Apple}>
           Nutrición de hoy
-        </h1>
+        </PageTitle>
       </FadeIn>
 
       <FadeIn delay={0.02}>
@@ -84,9 +85,7 @@ export default function MemberNutritionPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             {!activeNutritionPlan && (
-              <p className="text-sm text-muted-foreground">
-                Todavía no tienes un plan de nutrición activo.
-              </p>
+              <EmptyState icon={Apple} title="Sin plan de nutrición activo" description="Tu entrenador lo prepara después de tu evaluación física." compact />
             )}
             {activeNutritionPlan && (
               <>

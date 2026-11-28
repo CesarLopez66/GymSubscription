@@ -2,8 +2,8 @@
 
 import { Building2, CreditCard, LayoutDashboard } from "lucide-react"
 
-import { AppShell, type NavItem } from "@/components/shared/app-shell"
-import { RequireAuth } from "@/components/shared/require-auth"
+import { AppShell, type NavItem } from "@/components/layout/app-shell"
+import { RequireAuth } from "@/components/auth/require-auth"
 
 // No data-prefetch on hover here on purpose: all three screens below share
 // one overview query, so whichever of them is mounted already holds it —

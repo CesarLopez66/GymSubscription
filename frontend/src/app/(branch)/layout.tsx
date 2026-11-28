@@ -1,9 +1,9 @@
 "use client"
 
-import { LayoutDashboard, ScanLine, Users, Wallet } from "lucide-react"
+import { CalendarDays, LayoutDashboard, ScanLine, Users, Wallet } from "lucide-react"
 
-import { AppShell, type NavItem } from "@/components/shared/app-shell"
-import { RequireAuth } from "@/components/shared/require-auth"
+import { AppShell, type NavItem } from "@/components/layout/app-shell"
+import { RequireAuth } from "@/components/auth/require-auth"
 import { checkInsQueryOptions } from "@/hooks/use-checkins"
 import { paymentsQueryOptions } from "@/hooks/use-payments"
 import { usersQueryOptions } from "@/hooks/use-users"
@@ -33,6 +33,7 @@ const navItems: NavItem[] = [
     icon: ScanLine,
     prefetch: (qc) => qc.prefetchQuery(checkInsQueryOptions(undefined, 25)),
   },
+  { label: "Clases", href: "/branch/classes", icon: CalendarDays },
 ]
 
 export default function BranchLayout({ children }: { children: React.ReactNode }) {

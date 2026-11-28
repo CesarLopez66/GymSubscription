@@ -1,9 +1,22 @@
 "use client"
 
+import dynamic from "next/dynamic"
 import * as React from "react"
 import Link from "next/link"
-import { ChevronRight, Download, FileSpreadsheet, FileText } from "lucide-react"
+import {
+  Building2,
+  ChevronRight,
+  CreditCard,
+  Download,
+  FileSpreadsheet,
+  FileText,
+  LayoutDashboard,
+  ScanLine,
+  TrendingUp,
+} from "lucide-react"
 
+import { EmptyState } from "@/components/feedback/empty-state"
+import { PageTitle } from "@/components/layout/page-title"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -15,9 +28,10 @@ import {
 } from "@/components/ui/dialog"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { GymFilter } from "@/components/shared/gym-filter"
-import { FadeIn } from "@/components/shared/motion"
-import { LoadingOverlay } from "@/components/shared/refetching-indicator"
+import { GymFilter } from "@/components/forms/gym-filter"
+import { FadeIn } from "@/components/motion"
+import { KpiCard as Kpi } from "@/components/data-display/kpi-card"
+import { LoadingOverlay } from "@/components/feedback/refetching-indicator"
 import { useSuperAdminFilterStore } from "@/store/superadmin-filter-store"
 import { formatCurrency } from "@/lib/currency"
 import { formatToday } from "@/lib/format"
@@ -28,7 +42,13 @@ import { cn } from "@/lib/utils"
 import { useSubscriptionPayments } from "@/hooks/use-gym-subscriptions"
 import { useSuperAdminOverview } from "@/hooks/use-superadmin"
 import { GymPerformanceTable } from "./gym-performance-table"
-import { RevenueChart } from "./revenue-chart"
+
+// recharts is ~340 KB: loaded after the page's own numbers have painted,
+// with a same-size placeholder so nothing jumps when it arrives.
+const RevenueChart = dynamic(
+  () => import("@/components/data-display/revenue-chart").then((m) => m.RevenueChart),
+  { ssr: false, loading: () => <Skeleton className="h-56 w-full rounded-xl" /> }
+)
 
 const RANGE_OPTIONS = [
   { value: "7", label: "7 días" },
@@ -39,7 +59,7 @@ const RANGE_OPTIONS = [
 
 const PLAN_TIERS: SaaSPlanTier[] = ["FREE", "BASIC", "PRO", "ENTERPRISE"]
 
-const panelClass = "rounded-2xl bg-card/75 p-5 shadow-lg shadow-black/20 ring-1 ring-foreground/10 backdrop-blur-md"
+const panelClass = "rounded-2xl bg-card/88 p-5 shadow-lg shadow-black/25 ring-1 ring-foreground/10"
 
 export default function SuperAdminPage() {
   const [range, setRange] = React.useState("30")
@@ -61,16 +81,16 @@ export default function SuperAdminPage() {
       <FadeIn>
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-[26px] leading-tight font-semibold tracking-tight">
+            <PageTitle icon={LayoutDashboard}>
               {selectedGym ? selectedGym.gym_name : "Plataforma"}
-            </h1>
+            </PageTitle>
             <p className="text-sm text-muted-foreground">
               {formatToday()} · últimos {rangeLabel === "1 año" ? "12 meses" : rangeLabel}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Tabs value={range} onValueChange={(v) => v && setRange(v)}>
-              <TabsList className="h-9!" aria-label="Periodo">
+              <TabsList className="min-h-9" aria-label="Periodo">
                 {RANGE_OPTIONS.map((opt) => (
                   <TabsTrigger key={opt.value} value={opt.value} className="px-3">
                     {opt.label}
@@ -96,11 +116,13 @@ export default function SuperAdminPage() {
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
               <Kpi
                 label="Ingresos de la plataforma"
+                icon={TrendingUp}
                 value={formatCurrency(overview.platform_revenue_period)}
                 detail={`Suscripciones de gimnasios · ${rangeLabel}`}
               />
               <Kpi
                 label="Gimnasios activos"
+                icon={Building2}
                 value={String(overview.gyms_active)}
                 suffix={`de ${overview.gyms_total}`}
                 detail={[
@@ -113,11 +135,13 @@ export default function SuperAdminPage() {
               />
               <Kpi
                 label="Membresías activas"
+                icon={CreditCard}
                 value={overview.active_subscriptions.toLocaleString("es-BO")}
                 detail={`${overview.users_total.toLocaleString("es-BO")} usuarios en total`}
               />
               <Kpi
                 label="Check-ins"
+                icon={ScanLine}
                 value={overview.period_checkins.toLocaleString("es-BO")}
                 detail={`En los últimos ${rangeLabel === "1 año" ? "12 meses" : rangeLabel}`}
               />
@@ -128,7 +152,7 @@ export default function SuperAdminPage() {
             <div className="flex flex-wrap gap-3">
               <section className={cn(panelClass, "min-w-0 flex-[2_1_480px] space-y-4")}>
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h2 className="font-heading text-lg font-medium">Cobros de los gimnasios</h2>
+                  <h2 className="font-heading text-lg font-bold tracking-wide">Cobros de los gimnasios</h2>
                   <span className="text-[13px] text-muted-foreground">
                     Total {formatCurrency(overview.period_revenue)} · pagos de miembros completados
                   </span>
@@ -149,7 +173,7 @@ export default function SuperAdminPage() {
           <FadeIn delay={0.08}>
             <section className={cn(panelClass, "p-0")}>
               <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-                <h2 className="font-heading text-lg font-medium">Desempeño por gimnasio</h2>
+                <h2 className="font-heading text-lg font-bold tracking-wide">Desempeño por gimnasio</h2>
                 {!selectedGym && breakdown.length > 0 && (
                   <Link href="/superadmin/gyms" className="text-[13px] font-medium text-primary hover:underline">
                     Ver los {overview.gyms_total} gimnasios
@@ -161,19 +185,6 @@ export default function SuperAdminPage() {
           </FadeIn>
         </>
       )}
-    </div>
-  )
-}
-
-function Kpi({ label, value, suffix, detail }: { label: string; value: string; suffix?: string; detail: string }) {
-  return (
-    <div className={cn(panelClass, "flex min-w-0 flex-col gap-2 p-4 sm:p-4.5")}>
-      <span className="text-[13px] font-medium text-muted-foreground sm:text-sm">{label}</span>
-      <span className="text-2xl leading-8 font-semibold tracking-tight tabular-nums sm:text-[30px] sm:leading-9">
-        {value}
-        {suffix && <span className="ml-1.5 text-base font-medium text-muted-foreground">{suffix}</span>}
-      </span>
-      <span className="text-[13px] text-muted-foreground">{detail}</span>
     </div>
   )
 }
@@ -251,9 +262,9 @@ function AttentionPanel({ overview }: { overview: PlatformOverview }) {
     })
 
   return (
-    <section className={cn(panelClass, "min-w-0 flex-[1_1_320px] space-y-3")}>
+    <section className={cn(panelClass, "min-w-0 flex-[1_1_320px] space-y-3", items.length > 0 && "glow-warning")}>
       <div className="flex items-baseline justify-between">
-        <h2 className="font-heading text-lg font-medium">Requiere atención</h2>
+        <h2 className="font-heading text-lg font-bold tracking-wide">Requiere atención</h2>
         <span className="text-[13px] text-muted-foreground">
           {items.length === 0 ? "Nada pendiente" : `${items.length} ${items.length === 1 ? "asunto" : "asuntos"}`}
         </span>
@@ -298,9 +309,9 @@ function GymStatusBar({ overview }: { overview: PlatformOverview }) {
 
   return (
     <section className={cn(panelClass, "min-w-0 flex-[1_1_360px] space-y-3.5")}>
-      <h2 className="font-heading text-lg font-medium">Gimnasios por estado</h2>
+      <h2 className="font-heading text-lg font-bold tracking-wide">Gimnasios por estado</h2>
       {total === 0 ? (
-        <p className="text-sm text-muted-foreground">Todavía no hay gimnasios.</p>
+        <EmptyState icon={Building2} title="Todavía no hay gimnasios" compact />
       ) : (
         <>
           <div className="flex h-3 gap-0.75 overflow-hidden rounded-full" role="img" aria-label={segments.map((s) => `${s.label}: ${s.value}`).join(", ")}>
@@ -334,7 +345,7 @@ function PlanTiers({ overview }: { overview: PlatformOverview }) {
 
   return (
     <section className={cn(panelClass, "min-w-0 flex-[1_1_360px] space-y-3.5")}>
-      <h2 className="font-heading text-lg font-medium">Planes contratados</h2>
+      <h2 className="font-heading text-lg font-bold tracking-wide">Planes contratados</h2>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {counts.map(({ tier, count }) => (
           <div
@@ -373,8 +384,8 @@ function ReportDialog({ overview }: { overview: PlatformOverview | undefined }) 
             className="h-12 flex-1"
             onClick={() => {
               if (!overview) return
-              downloadPlatformReportPdf(overview)
               setOpen(false)
+              void downloadPlatformReportPdf(overview)
             }}
           >
             <FileText className="size-4 text-red-400" />

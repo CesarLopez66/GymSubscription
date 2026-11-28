@@ -3,13 +3,14 @@
 import { toast } from "sonner"
 import { RotateCcw, UserX } from "lucide-react"
 
+import { canManagePerson } from "@/lib/role-permissions"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { EditUserDialog } from "@/components/shared/edit-user-dialog"
-import { EntityCard } from "@/components/shared/entity-card"
-import { initialsOf } from "@/components/shared/member-picker"
-import { SubscriptionDialog } from "@/components/shared/subscription-dialog"
+import { EditUserDialog } from "@/components/dialogs/edit-user-dialog"
+import { EntityCard } from "@/components/data-display/entity-card"
+import { initialsOf } from "@/components/forms/member-picker"
+import { SubscriptionDialog } from "@/components/dialogs/subscription-dialog"
 import { ApiError } from "@/lib/api-client"
 import { activeBadgeClass } from "@/lib/badge-colors"
 import { ROLE_LABELS } from "@/lib/labels"
@@ -21,6 +22,9 @@ export function PersonCard({ user: u, section }: { user: User; section: "staff" 
   const currentUser = useAuthStore((s) => s.user)
   const deactivateUser = useDeactivateUser()
   const updateUser = useUpdateUser()
+  // A branch manager can't touch the gym's admin or another manager — the
+  // buttons simply aren't offered there (the backend would refuse anyway).
+  const canManage = canManagePerson(currentUser?.roles ?? [], u)
 
   const handleReactivate = () => {
     updateUser.mutate(
@@ -65,8 +69,8 @@ export function PersonCard({ user: u, section }: { user: User; section: "staff" 
           {section === "clients" && (
             <SubscriptionDialog userId={u.id} memberName={`${u.first_name} ${u.last_name}`} />
           )}
-          <EditUserDialog user={u} />
-          {u.is_active ? (
+          {canManage && <EditUserDialog user={u} />}
+          {!canManage ? null : u.is_active ? (
             <Button
               variant="ghost"
               size="sm"

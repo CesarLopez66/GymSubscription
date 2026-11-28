@@ -4,6 +4,7 @@ from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import local_today
 from app.core.database import get_db
 from app.deps.auth import get_current_active_user, get_effective_branch_id, get_tenant_gym_id, require_role
 from app.deps.branch_scope import ensure_user_in_branch
@@ -156,7 +157,7 @@ async def get_log(
     current_user: User = Depends(require_member),
 ) -> NutritionLogRead | None:
     log = await nutrition_plan_service.get_nutrition_log(
-        db, gym_id, current_user.id, target_date or date.today()
+        db, gym_id, current_user.id, target_date or local_today()
     )
     return NutritionLogRead.model_validate(log) if log else None
 

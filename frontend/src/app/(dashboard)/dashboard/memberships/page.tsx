@@ -5,8 +5,10 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { toast } from "sonner"
-import { Pencil, Plus, Tag } from "lucide-react"
+import { CreditCard, Pencil, Plus, Tag } from "lucide-react"
 
+import { EmptyState } from "@/components/feedback/empty-state"
+import { PageTitle } from "@/components/layout/page-title"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -29,8 +31,8 @@ import {
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Skeleton } from "@/components/ui/skeleton"
-import { EntityCard } from "@/components/shared/entity-card"
-import { FadeIn, StaggerGroup, StaggerItem } from "@/components/shared/motion"
+import { EntityCard } from "@/components/data-display/entity-card"
+import { FadeIn, StaggerGroup, StaggerItem } from "@/components/motion"
 import { ApiError } from "@/lib/api-client"
 import { activeBadgeClass } from "@/lib/badge-colors"
 import { formatCurrency } from "@/lib/currency"
@@ -209,7 +211,7 @@ export default function MembershipsPage() {
   return (
     <div className="space-y-6">
       <FadeIn className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Planes de membresía</h1>
+        <PageTitle icon={CreditCard}>Planes de membresía</PageTitle>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger render={<Button size="sm" />}>
             <Plus className="size-4" />
@@ -301,9 +303,7 @@ export default function MembershipsPage() {
                   )
                 })}
                 {plans.length === 0 && (
-                  <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-3">
-                    Todavía no hay planes.
-                  </p>
+                  <EmptyState icon={CreditCard} title="Todavía no hay planes" description="Crea el primero con «Nuevo plan»." className="sm:col-span-2 lg:col-span-3" />
                 )}
               </StaggerGroup>
             )}

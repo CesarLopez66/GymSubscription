@@ -30,7 +30,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { ApiError } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
-import { Logo } from "@/components/shared/logo"
+import { Logo } from "@/components/brand/logo"
 import { useLogin } from "@/hooks/use-auth"
 import { toast } from "sonner"
 
@@ -93,7 +93,7 @@ export function LoginScreen() {
           izquierda, donde va el texto. */}
       <div className="absolute inset-0 hidden lg:block">
         <Image
-          src="/images/login-hero.png"
+          src="/images/backgrounds/auth-hero.webp"
           alt=""
           fill
           priority
@@ -106,7 +106,7 @@ export function LoginScreen() {
       {/* Celular: la foto queda arriba como cabecera y el formulario debajo. */}
       <div className="relative isolate flex h-64 shrink-0 flex-col justify-end gap-3 px-6 pb-5 lg:hidden">
         <Image
-          src="/images/login-hero.png"
+          src="/images/backgrounds/auth-hero.webp"
           alt=""
           fill
           priority
@@ -162,7 +162,7 @@ export function LoginScreen() {
           className="flex flex-col gap-5 px-6 pt-6 pb-10 lg:rounded-[28px] lg:bg-card/82 lg:p-10 lg:shadow-2xl lg:shadow-black/40 lg:ring-1 lg:ring-white/10 lg:backdrop-blur-xl"
         >
           <div className="flex flex-col gap-1.5">
-            <h2 className="font-heading text-[28px] leading-8 font-semibold lg:text-[32px] lg:leading-9">
+            <h2 className="font-heading text-[30px] leading-8 font-extrabold tracking-wide uppercase lg:text-[32px] lg:leading-9">
               {showingGymPicker ? "Elige tu gimnasio" : "Inicia sesión"}
             </h2>
             <p className="text-sm text-muted-foreground">

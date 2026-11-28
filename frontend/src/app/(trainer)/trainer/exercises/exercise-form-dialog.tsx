@@ -36,7 +36,7 @@ import type { Exercise } from "@/lib/types"
 import { useCreateExercise, useUpdateExercise } from "@/hooks/use-exercises"
 
 // Common set the muscle map / badge colors already know how to color
-// (components/shared/muscle-map.tsx, lib/badge-colors.ts) — the field
+// (components/data-display/muscle-map.tsx, lib/badge-colors.ts) — the field
 // itself stays free text server-side, this is just a convenience list.
 const MUSCLE_GROUPS = ["Chest", "Back", "Shoulders", "Arms", "Core", "Legs", "Cardio"]
 const MUSCLE_GROUP_ITEMS = Object.fromEntries(MUSCLE_GROUPS.map((g) => [g, g]))

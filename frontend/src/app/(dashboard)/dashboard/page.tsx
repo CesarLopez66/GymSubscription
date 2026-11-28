@@ -1,31 +1,23 @@
 "use client"
 
-import {
-  Bar,
-  BarChart,
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip as RechartsTooltip,
-  XAxis,
-  YAxis,
-} from "recharts"
-import { Activity, Banknote, CalendarClock, Dumbbell, ScanLine, Tag, Users } from "lucide-react"
+import dynamic from "next/dynamic"
+import { CalendarClock, CreditCard, LayoutDashboard, ScanLine, TrendingUp, Wallet } from "lucide-react"
 
+import { EmptyState } from "@/components/feedback/empty-state"
+import { PageTitle } from "@/components/layout/page-title"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { BranchFilter } from "@/components/shared/branch-filter"
-import { EntityCard } from "@/components/shared/entity-card"
-import { FadeIn, StaggerGroup, StaggerItem } from "@/components/shared/motion"
-import { PageHero } from "@/components/shared/page-hero"
-import { StatCard } from "@/components/shared/stat-card"
+import { BranchFilter } from "@/components/forms/branch-filter"
+import { KpiCard } from "@/components/data-display/kpi-card"
+import { FadeIn } from "@/components/motion"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useAuthStore } from "@/store/auth-store"
 import { useBranchFilterStore } from "@/store/branch-filter-store"
 import { PAYMENT_STATUS_BADGE_CLASSES, urgencyBadgeClass } from "@/lib/badge-colors"
 import { formatCurrency } from "@/lib/currency"
-import { daysUntil, formatRelativeDate, formatRelativeFutureDate } from "@/lib/format"
+import { daysUntil, formatDayMonth, formatRelativeDate, formatToday } from "@/lib/format"
 import { PAYMENT_STATUS_LABELS, PAYMENT_TYPE_LABELS } from "@/lib/labels"
+import { cn } from "@/lib/utils"
+import { localDateKey } from "@/lib/week"
 import { useUsers } from "@/hooks/use-users"
 import { useDailyRevenue, usePayments, useRevenueSummary } from "@/hooks/use-payments"
 import { useCheckIns } from "@/hooks/use-checkins"
@@ -33,17 +25,14 @@ import { useSubscriptions } from "@/hooks/use-subscriptions"
 import { useMemberships } from "@/hooks/use-memberships"
 import { usePromotions } from "@/hooks/use-promotions"
 
-const CHART_COLORS = [
-  "var(--chart-1)",
-  "var(--chart-2)",
-  "var(--chart-3)",
-  "var(--chart-4)",
-  "var(--chart-5)",
-]
+// recharts is ~340 KB: loaded after the page's own numbers have painted,
+// with a same-size placeholder so nothing jumps when it arrives.
+const RevenueChart = dynamic(
+  () => import("@/components/data-display/revenue-chart").then((m) => m.RevenueChart),
+  { ssr: false, loading: () => <Skeleton className="h-56 w-full rounded-xl" /> }
+)
 
-function isoDate(d: Date): string {
-  return d.toISOString().slice(0, 10)
-}
+const panelClass = "rounded-2xl bg-card/88 p-5 shadow-lg shadow-black/25 ring-1 ring-foreground/10"
 
 export default function DashboardOverviewPage() {
   const user = useAuthStore((s) => s.user)
@@ -59,7 +48,7 @@ export default function DashboardOverviewPage() {
   const { data: plans } = useMemberships()
   const { data: promotions } = usePromotions(1, 100)
 
-  const today = isoDate(new Date())
+  const today = localDateKey(new Date())
   const activeSubs = (subscriptions?.items ?? []).filter((s) => s.status === "ACTIVE")
   const expiringSoon = activeSubs
     .filter((s) => {
@@ -68,7 +57,9 @@ export default function DashboardOverviewPage() {
     })
     .sort((a, b) => a.end_date.localeCompare(b.end_date))
 
-  const checkInsToday = (checkIns?.items ?? []).filter((c) => c.timestamp.slice(0, 10) === today).length
+  const checkInsToday = (checkIns?.items ?? []).filter(
+    (c) => c.access_granted && localDateKey(new Date(c.timestamp)) === today
+  ).length
 
   const promotionsLive = (promotions?.items ?? []).filter(
     (p) => p.is_active && p.start_date <= today && p.end_date >= today
@@ -81,202 +72,157 @@ export default function DashboardOverviewPage() {
       count: activeSubs.filter((s) => s.membership_id === plan.id).length,
     }))
     .filter((row) => row.count > 0)
+    .sort((a, b) => b.count - a.count)
+  const topPlanCount = Math.max(1, ...planDistribution.map((p) => p.count))
 
   // Daily revenue for the last 30 days, aggregated server-side (GROUP BY
   // day over every COMPLETED payment) — no longer built by paging through
   // a fixed-size client-side payments list, which under-counted once a gym
   // did more than 100 transactions in the window.
-  const revenueChartData = (dailyRevenue ?? []).map((d) => ({
-    date: d.date,
-    label: new Date(d.date).toLocaleDateString("es-BO", { day: "2-digit", month: "2-digit" }),
-    total: d.total,
-  }))
+  const revenuePoints = (dailyRevenue ?? []).map((d) => ({ date: d.date, amount: d.total }))
+  const revenue30d = revenuePoints.reduce((sum, d) => sum + Number(d.amount), 0)
 
-  const recentPayments = (payments?.items ?? []).slice(0, 5)
+  const recentPayments = (payments?.items ?? []).slice(0, 6)
+
+  const team = [
+    trainers && `${trainers.total} ${trainers.total === 1 ? "entrenador" : "entrenadores"}`,
+    nutritionists && `${nutritionists.total} ${nutritionists.total === 1 ? "nutricionista" : "nutricionistas"}`,
+    `${promotionsLive} ${promotionsLive === 1 ? "promoción vigente" : "promociones vigentes"}`,
+  ].filter(Boolean)
 
   return (
     <div className="space-y-6">
-      <PageHero title={`Hola, ${user?.first_name ?? "Admin"}`} />
+      <FadeIn>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <PageTitle icon={LayoutDashboard}>
+              Hola, {user?.first_name ?? "Admin"}
+            </PageTitle>
+            <p className="text-sm text-muted-foreground">
+              {formatToday()} · {team.join(" · ")}
+            </p>
+          </div>
+          <BranchFilter />
+        </div>
+      </FadeIn>
 
-      {/* Outside PageHero (not its `action` slot) because that card's
-          `overflow-hidden` — needed to clip the radial background at the
-          rounded corners — would also clip BranchFilter's dropdown panel. */}
-      <BranchFilter />
+      <FadeIn delay={0.02}>
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <KpiCard
+            label="Membresías activas"
+            icon={CreditCard}
+            value={String(activeSubs.length)}
+            suffix={members ? `de ${members.total}` : undefined}
+            detail="Miembros con plan vigente"
+          />
+          <KpiCard
+            label="Ingresos 30 días"
+            icon={TrendingUp}
+            value={formatCurrency(revenue30d)}
+            detail={revenue ? `Total histórico ${formatCurrency(revenue.total_revenue)}` : undefined}
+          />
+          <KpiCard label="Check-ins hoy" icon={ScanLine} value={String(checkInsToday)} detail="Entradas con acceso concedido" />
+          <KpiCard
+            label="Vencen en 7 días"
+            icon={CalendarClock}
+            value={String(expiringSoon.length)}
+            tone={expiringSoon.length > 0 ? "warning" : undefined}
+            detail={expiringSoon.length > 0 ? "Recuérdales renovar" : "Nadie por vencer"}
+          />
+        </div>
+      </FadeIn>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Miembros" value={members?.total} icon={Users} delay={0} />
-        <StatCard label="Entrenadores" value={trainers?.total} icon={Dumbbell} delay={0.03} />
-        <StatCard label="Nutricionistas" value={nutritionists?.total} icon={Users} delay={0.06} />
-        <StatCard
-          label="Ingresos totales"
-          value={revenue?.total_revenue}
-          icon={Banknote}
-          format={formatCurrency}
-          delay={0.09}
-        />
-        <StatCard
-          label="Suscripciones activas"
-          value={activeSubs.length}
-          icon={Activity}
-          delay={0.12}
-        />
-        <StatCard
-          label="Por vencer (7 días)"
-          value={expiringSoon.length}
-          icon={CalendarClock}
-          delay={0.15}
-        />
-        <StatCard label="Check-ins hoy" value={checkInsToday} icon={ScanLine} delay={0.18} />
-        <StatCard label="Promociones vigentes" value={promotionsLive} icon={Tag} delay={0.21} />
-      </div>
+      <FadeIn delay={0.04}>
+        <div className="flex flex-wrap items-start gap-3">
+          <section className={cn(panelClass, "min-w-0 flex-[2_1_480px] space-y-4")}>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="font-heading text-lg font-bold tracking-wide">Ingresos de los últimos 30 días</h2>
+              <span className="text-[13px] text-muted-foreground">Pagos completados</span>
+            </div>
+            <RevenueChart data={revenuePoints} days={30} />
+          </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <FadeIn delay={0.24}>
-          <Card>
-            <CardHeader>
-              <CardTitle>Ingresos — últimos 30 días</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={revenueChartData} margin={{ left: 4, right: 4 }}>
-                    <XAxis
-                      dataKey="label"
-                      tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-                      interval={4}
-                      axisLine={false}
-                      tickLine={false}
-                    />
-                    <YAxis
-                      tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
-                      width={40}
-                      axisLine={false}
-                      tickLine={false}
-                      tickFormatter={(v) => formatCurrency(Number(v))}
-                    />
-                    <RechartsTooltip formatter={(value) => formatCurrency(Number(value))} />
-                    <Bar dataKey="total" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
-        </FadeIn>
-
-        <FadeIn delay={0.27}>
-          <Card>
-            <CardHeader>
-              <CardTitle>Suscripciones activas por plan</CardTitle>
-            </CardHeader>
-            <CardContent>
-              {planDistribution.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Todavía no hay suscripciones activas.</p>
-              ) : (
-                <div className="flex items-center gap-4">
-                  <div className="h-48 flex-1">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={planDistribution}
-                          dataKey="count"
-                          nameKey="name"
-                          innerRadius={40}
-                          outerRadius={70}
-                          paddingAngle={2}
-                        >
-                          {planDistribution.map((_, i) => (
-                            <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <RechartsTooltip formatter={(value) => `${Number(value)} miembro(s)`} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                  <ul className="flex flex-col gap-1.5 text-sm">
-                    {planDistribution.map((row, i) => (
-                      <li key={row.name} className="flex items-center gap-2">
-                        <span
-                          className="size-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: CHART_COLORS[i % CHART_COLORS.length] }}
-                        />
-                        <span className="text-muted-foreground">{row.name}</span>
-                        <span className="font-medium">{row.count}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-        </FadeIn>
-      </div>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <FadeIn delay={0.3}>
-          <Card>
-            <CardHeader>
-              <CardTitle>Suscripciones por vencer pronto</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <StaggerGroup className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {expiringSoon.map((s) => (
-                  <StaggerItem key={s.id}>
-                    <EntityCard alert={daysUntil(s.end_date) <= 2} contentClassName="gap-2 p-3">
-                      <p className="truncate font-medium">
-                        {planNameById.get(s.membership_id) ?? "Plan"}
-                      </p>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs text-muted-foreground">
-                          Vence {formatRelativeFutureDate(s.end_date)}
-                        </span>
-                        <Badge className={urgencyBadgeClass(daysUntil(s.end_date))}>
-                          {daysUntil(s.end_date)} día(s)
-                        </Badge>
+          <section className={cn(panelClass, "min-w-0 flex-[1_1_320px] space-y-3")}>
+            <div className="flex items-baseline justify-between">
+              <h2 className="font-heading text-lg font-bold tracking-wide">Por vencer pronto</h2>
+              <span className="text-[13px] text-muted-foreground">Próximos 7 días</span>
+            </div>
+            {expiringSoon.length === 0 ? (
+              <p className="rounded-xl bg-emerald-500/10 p-3 text-sm text-emerald-400">
+                Ninguna membresía vence esta semana.
+              </p>
+            ) : (
+              <ul className="divide-y divide-foreground/6">
+                {expiringSoon.slice(0, 6).map((s) => {
+                  const days = daysUntil(s.end_date)
+                  return (
+                    <li key={s.id} className="flex items-center justify-between gap-3 py-2.5">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">{planNameById.get(s.membership_id) ?? "Plan"}</p>
+                        <p className="text-[13px] text-muted-foreground">Vence el {formatDayMonth(s.end_date)}</p>
                       </div>
-                    </EntityCard>
-                  </StaggerItem>
-                ))}
-                {expiringSoon.length === 0 && (
-                  <p className="text-sm text-muted-foreground sm:col-span-2">
-                    Ninguna suscripción vence en los próximos 7 días.
-                  </p>
-                )}
-              </StaggerGroup>
-            </CardContent>
-          </Card>
-        </FadeIn>
+                      <Badge className={cn("shrink-0", urgencyBadgeClass(days))}>
+                        {days === 0 ? "Hoy" : days === 1 ? "Mañana" : `${days} días`}
+                      </Badge>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+      </FadeIn>
 
-        <FadeIn delay={0.33}>
-          <Card>
-            <CardHeader>
-              <CardTitle>Pagos recientes</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <StaggerGroup className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <FadeIn delay={0.06}>
+        <div className="flex flex-wrap items-start gap-3">
+          <section className={cn(panelClass, "min-w-0 flex-[1_1_360px] space-y-3.5")}>
+            <h2 className="font-heading text-lg font-bold tracking-wide">Membresías activas por plan</h2>
+            {planDistribution.length === 0 ? (
+              <EmptyState icon={CreditCard} title="Sin membresías activas" compact />
+            ) : (
+              <ul className="space-y-3">
+                {planDistribution.map((row) => (
+                  <li key={row.name} className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span>{row.name}</span>
+                      <span className="font-semibold tabular-nums">{row.count}</span>
+                    </div>
+                    <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                      <div
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${(row.count / topPlanCount) * 100}%` }}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <section className={cn(panelClass, "min-w-0 flex-[1_1_360px] space-y-2")}>
+            <h2 className="font-heading text-lg font-bold tracking-wide">Pagos recientes</h2>
+            {recentPayments.length === 0 ? (
+              <EmptyState icon={Wallet} title="Todavía no hay pagos" compact />
+            ) : (
+              <ul className="divide-y divide-foreground/6">
                 {recentPayments.map((p) => (
-                  <StaggerItem key={p.id}>
-                    <EntityCard contentClassName="gap-2 p-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium">{formatCurrency(p.amount)}</span>
-                        <Badge className={PAYMENT_STATUS_BADGE_CLASSES[p.status]}>
-                          {PAYMENT_STATUS_LABELS[p.status]}
-                        </Badge>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                        <span>{PAYMENT_TYPE_LABELS[p.payment_type]}</span>
-                        <span>{formatRelativeDate(p.created_at)}</span>
-                      </div>
-                    </EntityCard>
-                  </StaggerItem>
+                  <li key={p.id} className="flex items-center justify-between gap-3 py-2.5">
+                    <div className="min-w-0">
+                      <p className="font-medium tabular-nums">{formatCurrency(p.amount)}</p>
+                      <p className="text-[13px] text-muted-foreground">
+                        {PAYMENT_TYPE_LABELS[p.payment_type]} · {formatRelativeDate(p.created_at)}
+                      </p>
+                    </div>
+                    <Badge className={cn("shrink-0", PAYMENT_STATUS_BADGE_CLASSES[p.status])}>
+                      {PAYMENT_STATUS_LABELS[p.status]}
+                    </Badge>
+                  </li>
                 ))}
-                {recentPayments.length === 0 && (
-                  <p className="text-sm text-muted-foreground sm:col-span-2">Todavía no hay pagos.</p>
-                )}
-              </StaggerGroup>
-            </CardContent>
-          </Card>
-        </FadeIn>
-      </div>
+              </ul>
+            )}
+          </section>
+        </div>
+      </FadeIn>
     </div>
   )
 }

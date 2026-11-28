@@ -4,10 +4,12 @@ import * as React from "react"
 import { toast } from "sonner"
 import { Palette } from "lucide-react"
 
+import { DEFAULT_SECONDARY_HEX } from "@/lib/gym-theme"
+import { PageTitle } from "@/components/layout/page-title"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { ColorInput } from "@/components/shared/color-input"
-import { FadeIn } from "@/components/shared/motion"
+import { ColorInput } from "@/components/forms/color-input"
+import { FadeIn } from "@/components/motion"
 import { ApiError } from "@/lib/api-client"
 import { useMyGym, useUpdateMyGymBranding } from "@/hooks/use-gyms"
 
@@ -48,7 +50,7 @@ export default function GymSettingsPage() {
   return (
     <div className="space-y-6">
       <FadeIn>
-        <h1 className="text-2xl font-semibold tracking-tight">Personalización</h1>
+        <PageTitle icon={Palette}>Personalización</PageTitle>
         <p className="text-sm text-muted-foreground">
           La apariencia de tu gimnasio en el panel de administración, entrenadores y miembros.
         </p>
@@ -72,7 +74,7 @@ export default function GymSettingsPage() {
                 label="Color secundario"
                 value={secondaryColor}
                 onChange={setSecondaryColor}
-                fallback="#a855f7"
+                fallback={DEFAULT_SECONDARY_HEX}
               />
             </div>
             <Button

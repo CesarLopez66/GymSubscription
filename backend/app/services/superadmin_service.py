@@ -4,6 +4,7 @@ from datetime import UTC, date, datetime, timedelta
 from sqlalchemy import case, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import local_day_sql, local_today
 from app.core.config import settings
 from app.core.redis_client import redis_client
 from app.models.branch import Branch
@@ -12,7 +13,7 @@ from app.models.enums import GymStatus, PaymentStatus, SubscriptionRequestStatus
 from app.models.gym import Gym
 from app.models.gym_subscription_payment import GymSubscriptionPayment
 from app.models.payment import Payment
-from app.models.subscription import MemberSubscription
+from app.models.subscription import MemberSubscription, grants_access_on
 from app.models.user import User
 from app.schemas.branch import BranchRead
 from app.schemas.superadmin import (
@@ -52,7 +53,7 @@ async def _lifetime_stats(db: AsyncSession, *, gym_id: uuid.UUID | None = None) 
         Payment.status == PaymentStatus.COMPLETED
     )
     subs_q = select(func.count()).select_from(MemberSubscription).where(
-        MemberSubscription.status == SubscriptionStatus.ACTIVE
+        grants_access_on(local_today())
     )
     checkins_q = select(func.count()).select_from(CheckIn).where(CheckIn.timestamp >= cutoff)
     if gym_id is not None:
@@ -96,7 +97,7 @@ async def _revenue_by_day(
 ) -> list[RevenueByDayRead]:
     """Grouped by (day, gym) rather than just day — the superadmin needs to
     tell tenants apart on the trend chart, not just see a platform total."""
-    day = func.date_trunc("day", Payment.created_at).label("day")
+    day = local_day_sql(Payment.created_at).label("day")
     query = (
         select(day, Payment.gym_id, Gym.name, func.coalesce(func.sum(Payment.amount), 0))
         .join(Gym, Payment.gym_id == Gym.id)
@@ -128,7 +129,7 @@ async def _gyms_breakdown(
         gyms_query = gyms_query.where(Gym.id == gym_id)
     gyms_result = await db.execute(gyms_query)
     gyms = gyms_result.all()
-    today = date.today()
+    today = local_today()
 
     # Revenue, completed-payment count and failed-payment count all read the
     # same `payments` row set for the period — one grouped scan with
@@ -172,9 +173,9 @@ async def _gyms_breakdown(
 
     # Active subscriptions total and the "expiring within N days" subset are
     # both counted off the same ACTIVE row set.
-    expiring_cutoff = date.today() + timedelta(days=EXPIRING_SUBSCRIPTION_WINDOW_DAYS)
+    expiring_cutoff = local_today() + timedelta(days=EXPIRING_SUBSCRIPTION_WINDOW_DAYS)
     is_expiring_soon = (MemberSubscription.end_date <= expiring_cutoff) & (
-        MemberSubscription.end_date >= date.today()
+        MemberSubscription.end_date >= local_today()
     )
     subs_result = await db.execute(
         select(
@@ -182,7 +183,7 @@ async def _gyms_breakdown(
             func.count(),
             func.count(case((is_expiring_soon, 1))),
         )
-        .where(MemberSubscription.status == SubscriptionStatus.ACTIVE)
+        .where(grants_access_on(local_today()))
         .group_by(MemberSubscription.gym_id)
     )
     subs_by_gym: dict[uuid.UUID, int] = {}

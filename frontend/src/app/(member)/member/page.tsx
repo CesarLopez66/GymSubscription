@@ -7,10 +7,11 @@ import { QRCodeSVG } from "qrcode.react"
 import { toast } from "sonner"
 import { Check, CheckCircle2, ChevronRight, Dumbbell, Flame, ScanLine, TriangleAlert, XCircle } from "lucide-react"
 
+import { PageTitle } from "@/components/layout/page-title"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
-import { FadeIn } from "@/components/shared/motion"
+import { FadeIn } from "@/components/motion"
 import { ApiError } from "@/lib/api-client"
 import { amber, emerald } from "@/lib/badge-colors"
 import { daysUntil, formatDate, formatRecentDateTime, formatToday } from "@/lib/format"
@@ -34,7 +35,7 @@ import { useAuthStore } from "@/store/auth-store"
 // needed once the member opens the scanner — load it lazily, client-side
 // only, so it doesn't affect this page's first paint.
 const QrScanner = dynamic(
-  () => import("@/components/shared/qr-scanner").then((m) => m.QrScanner),
+  () => import("@/components/check-in/qr-scanner").then((m) => m.QrScanner),
   {
     ssr: false,
     loading: () => <Skeleton className="mx-auto aspect-square w-full max-w-xs rounded-lg" />,
@@ -43,7 +44,7 @@ const QrScanner = dynamic(
 
 const WEEKDAY_INITIALS = ["L", "M", "M", "J", "V", "S", "D"]
 
-const cardClass = "rounded-2xl bg-card/75 p-4 shadow-lg shadow-black/20 ring-1 ring-foreground/10 backdrop-blur-md"
+const cardClass = "rounded-2xl bg-card/88 p-4 shadow-lg shadow-black/25 ring-1 ring-foreground/10"
 
 export default function MemberHomePage() {
   const user = useAuthStore((s) => s.user)
@@ -84,7 +85,7 @@ export default function MemberHomePage() {
       <FadeIn>
         <div className="flex items-start justify-between gap-3 px-1">
           <div className="min-w-0">
-            <h1 className="text-2xl font-semibold tracking-tight">Hola, {user?.first_name ?? "campeón"}</h1>
+            <PageTitle icon={Flame}>Hola, {user?.first_name ?? "campeón"}</PageTitle>
             <p className="text-sm text-muted-foreground">
               {formatToday()}
               {visitsThisWeek > 0 &&
@@ -115,7 +116,7 @@ export default function MemberHomePage() {
       <FadeIn delay={0.08}>
         <section className={cn(cardClass, "space-y-3")}>
           <div className="flex items-baseline justify-between">
-            <h2 className="font-heading text-[17px] font-medium">Esta semana</h2>
+            <h2 className="font-heading text-lg font-bold tracking-wide">Esta semana</h2>
             <span className="text-[13px] text-muted-foreground">
               {visitsThisWeek} de 7 días
             </span>
@@ -301,7 +302,7 @@ function MembershipSummary() {
   return (
     <Link href="/member/membership" className={cn(cardClass, "block space-y-3 transition-colors hover:ring-primary/40")}>
       <div className="flex items-center justify-between gap-2">
-        <span className="font-heading text-[17px] font-medium">{plan?.name ?? "Tu plan"}</span>
+        <span className="font-heading text-lg font-bold tracking-wide">{plan?.name ?? "Tu plan"}</span>
         <Badge className={expiring ? amber : emerald}>{expiring ? "Por vencer" : "Activa"}</Badge>
       </div>
       <div className="flex justify-between text-sm">

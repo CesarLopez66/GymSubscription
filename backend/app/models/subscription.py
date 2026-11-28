@@ -1,7 +1,8 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import Date, Enum, ForeignKey
+from sqlalchemy import Date, Enum, ForeignKey, and_
+from sqlalchemy.sql.elements import ColumnElement
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -47,3 +48,16 @@ class MemberSubscription(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     user: Mapped["User"] = relationship(back_populates="subscriptions", foreign_keys=[user_id])
     membership: Mapped["Membership"] = relationship(back_populates="subscriptions")
+
+
+def grants_access_on(day: date) -> ColumnElement[bool]:
+    """The one definition of "this subscription is current on `day`": it
+    covers the day and is ACTIVE or PENDING (a PENDING one whose start day
+    has arrived is current even before the scheduler flips it to ACTIVE).
+    Check-in, the member portal and every dashboard count use this, so
+    they can't disagree about who is a member right now."""
+    return and_(
+        MemberSubscription.status.in_([SubscriptionStatus.ACTIVE, SubscriptionStatus.PENDING]),
+        MemberSubscription.start_date <= day,
+        MemberSubscription.end_date >= day,
+    )

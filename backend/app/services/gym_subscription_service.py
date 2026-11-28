@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.clock import local_today
 from app.deps.pagination import PaginationParams, paginate
 from app.models.enums import GymStatus, SAAS_PLAN_PRICES, SubscriptionRequestStatus
 from app.models.gym_subscription_payment import GymSubscriptionPayment
@@ -96,7 +97,7 @@ async def approve_subscription_payment(
     gym = await get_gym(db, request.gym_id)
     gym.plan_tier = request.requested_plan_tier
     gym.status = GymStatus.ACTIVE
-    gym.subscription_ends_at = date.today() + timedelta(days=BILLING_PERIOD_DAYS)
+    gym.subscription_ends_at = local_today() + timedelta(days=BILLING_PERIOD_DAYS)
 
     request.status = SubscriptionRequestStatus.APPROVED
     request.reviewed_by_id = actor_id

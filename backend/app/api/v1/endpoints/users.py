@@ -35,6 +35,7 @@ ROLE_ASSIGNABLE_BY: dict[UserRole, set[UserRole]] = {
     UserRole.BRANCH_MANAGER: {UserRole.GYM_ADMIN},
     UserRole.TRAINER: {UserRole.GYM_ADMIN, UserRole.BRANCH_MANAGER},
     UserRole.NUTRITIONIST: {UserRole.GYM_ADMIN, UserRole.BRANCH_MANAGER},
+    UserRole.INSTRUCTOR: {UserRole.GYM_ADMIN, UserRole.BRANCH_MANAGER},
     UserRole.MEMBER: {UserRole.GYM_ADMIN, UserRole.BRANCH_MANAGER},
 }
 # Roles a branch-scoped actor can never touch on another account (deactivate,
@@ -102,7 +103,14 @@ async def list_users(
     pagination: PaginationParams = Depends(pagination_params),
     _: User = Depends(
         require_role(
-            [UserRole.GYM_ADMIN, UserRole.BRANCH_MANAGER, UserRole.TRAINER, UserRole.NUTRITIONIST]
+            [
+                UserRole.GYM_ADMIN,
+                UserRole.BRANCH_MANAGER,
+                UserRole.TRAINER,
+                UserRole.NUTRITIONIST,
+                # Looks up members to sign them up for a class at the door.
+                UserRole.INSTRUCTOR,
+            ]
         )
     ),
 ) -> Page[UserRead]:

@@ -2,8 +2,12 @@
 
 import * as React from "react"
 import { toast } from "sonner"
-import { CalendarClock, CreditCard, Upload } from "lucide-react"
+import { BadgeCheck, CalendarClock, CreditCard, Info, ListChecks, QrCode, Receipt, Upload } from "lucide-react"
 
+import { UploadExample } from "@/components/illustrations/upload-example"
+import { StepsGuide, type GuideStep } from "@/components/illustrations/steps-guide"
+import { EmptyState } from "@/components/feedback/empty-state"
+import { PageTitle } from "@/components/layout/page-title"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -14,8 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { EntityCard } from "@/components/shared/entity-card"
-import { FadeIn, StaggerGroup, StaggerItem } from "@/components/shared/motion"
+import { EntityCard } from "@/components/data-display/entity-card"
+import { FadeIn, StaggerGroup, StaggerItem } from "@/components/motion"
 import { ApiError } from "@/lib/api-client"
 import { GYM_STATUS_BADGE_CLASSES, SUBSCRIPTION_REQUEST_STATUS_BADGE_CLASSES } from "@/lib/badge-colors"
 import { formatRelativeDate } from "@/lib/format"
@@ -23,6 +27,13 @@ import { GYM_STATUS_LABELS, PLAN_TIER_LABELS, SUBSCRIPTION_REQUEST_STATUS_LABELS
 import type { SaaSPlanTier } from "@/lib/types"
 import { useMyGym } from "@/hooks/use-gyms"
 import { useSubmitSubscriptionPayment, useSubscriptionPayments } from "@/hooks/use-gym-subscriptions"
+
+const RENEWAL_STEPS: GuideStep[] = [
+  { icon: ListChecks, title: "Elige un plan", description: "Compara los planes y selecciona el que necesita tu gimnasio." },
+  { icon: QrCode, title: "Paga", description: "Transfiere el monto del plan desde tu banco." },
+  { icon: Upload, title: "Sube el comprobante", description: "Adjunta la captura o foto del pago en el formulario." },
+  { icon: BadgeCheck, title: "Plan activo", description: "Cuando la plataforma lo aprueba, tu gimnasio queda activo." },
+]
 
 const MAX_PROOF_BYTES = 1_500_000
 // FREE has no payment, ENTERPRISE is arranged directly with the platform —
@@ -73,10 +84,24 @@ export default function GymSubscriptionPage() {
   return (
     <div className="space-y-6">
       <FadeIn>
-        <h1 className="text-2xl font-semibold tracking-tight">Suscripción</h1>
+        <PageTitle icon={Receipt}>Suscripción</PageTitle>
         <p className="text-sm text-muted-foreground">
           El plan de tu gimnasio en la plataforma y el historial de pagos de suscripción.
         </p>
+      </FadeIn>
+
+      <FadeIn delay={0.02}>
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              <Info />
+              Cómo renovar tu plan
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <StepsGuide steps={RENEWAL_STEPS} />
+          </CardContent>
+        </Card>
       </FadeIn>
 
       <FadeIn delay={0.05}>
@@ -122,6 +147,7 @@ export default function GymSubscriptionPage() {
               Transfiere el monto de tu plan y sube el comprobante — el superadmin lo aprueba y tu
               plan se activa.
             </p>
+            <UploadExample kind="payment-proof" />
             <div className="flex flex-col gap-2 sm:flex-row">
               <Select
                 items={Object.fromEntries(SELF_SERVICE_PLANS.map((p) => [p, PLAN_TIER_LABELS[p]]))}
@@ -167,7 +193,7 @@ export default function GymSubscriptionPage() {
           </CardHeader>
           <CardContent>
             {!isLoading && items.length === 0 && (
-              <p className="text-sm text-muted-foreground">Todavía no has enviado ninguna solicitud.</p>
+              <EmptyState icon={Receipt} title="Todavía no enviaste solicitudes" compact />
             )}
             <StaggerGroup className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {items.map((r) => (

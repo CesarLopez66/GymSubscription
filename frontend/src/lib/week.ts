@@ -1,4 +1,4 @@
-import { MUSCLE_LABELS } from "@/components/shared/muscle-map"
+import { MUSCLE_LABELS } from "@/components/data-display/muscle-map"
 import type { DayOfWeek, WorkoutPlanItem } from "@/lib/types"
 
 export const WEEK_ORDER: DayOfWeek[] = [

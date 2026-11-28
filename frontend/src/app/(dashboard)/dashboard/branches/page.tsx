@@ -8,6 +8,8 @@ import { toast } from "sonner"
 import { Building2, Pencil, Plus, QrCode, RotateCcw, Trash2, UserCog } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
 
+import { EmptyState } from "@/components/feedback/empty-state"
+import { PageTitle } from "@/components/layout/page-title"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -30,9 +32,9 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import { ConfirmDialog } from "@/components/shared/confirm-dialog"
-import { EntityCard } from "@/components/shared/entity-card"
-import { FadeIn, StaggerGroup, StaggerItem } from "@/components/shared/motion"
+import { ConfirmDialog } from "@/components/dialogs/confirm-dialog"
+import { EntityCard } from "@/components/data-display/entity-card"
+import { FadeIn, StaggerGroup, StaggerItem } from "@/components/motion"
 import { activeBadgeClass } from "@/lib/badge-colors"
 import { ApiError } from "@/lib/api-client"
 import type { Branch } from "@/lib/types"
@@ -108,7 +110,7 @@ function BranchManagersDialog({ branch }: { branch: Branch }) {
         <div className="space-y-2">
           {isLoading && <Skeleton className="h-10 w-full" />}
           {!isLoading && managers.length === 0 && (
-            <p className="text-sm text-muted-foreground">Todavía no hay encargados asignados.</p>
+            <EmptyState icon={UserCog} title="Sin encargados asignados" description="Asigna uno para que gestione esta sucursal." compact />
           )}
           {managers.map((m) => (
             <div key={m.id} className="flex items-center justify-between gap-2 rounded-lg border p-2">
@@ -412,7 +414,7 @@ export default function BranchesPage() {
   return (
     <div className="space-y-6">
       <FadeIn className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Sucursales</h1>
+        <PageTitle icon={Building2}>Sucursales</PageTitle>
         <BranchFormDialog
           trigger={
             <Button size="sm">
@@ -497,10 +499,7 @@ export default function BranchesPage() {
                   </StaggerItem>
                 ))}
                 {branches.length === 0 && (
-                  <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-3">
-                    Todavía no hay sucursales registradas. Si tu gimnasio opera en una sola
-                    ubicación, puedes ignorar esta sección.
-                  </p>
+                  <EmptyState icon={Building2} title="Todavía no hay sucursales" description="Si tu gimnasio opera en una sola ubicación, puedes ignorar esta sección." className="sm:col-span-2 lg:col-span-3" />
                 )}
               </StaggerGroup>
             )}

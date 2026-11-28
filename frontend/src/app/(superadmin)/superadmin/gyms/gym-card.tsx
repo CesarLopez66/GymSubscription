@@ -22,7 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import { EntityCard } from "@/components/shared/entity-card"
+import { EntityCard } from "@/components/data-display/entity-card"
 import { ApiError } from "@/lib/api-client"
 import { GYM_STATUS_BADGE_CLASSES, riskBadgeClass } from "@/lib/badge-colors"
 import { formatCurrency } from "@/lib/currency"

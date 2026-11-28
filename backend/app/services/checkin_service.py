@@ -1,15 +1,16 @@
 import uuid
-from datetime import date
+from datetime import date, timedelta
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import local_today
 from app.core.config import settings
 from app.core.redis_client import redis_client
 from app.deps.pagination import PaginationParams, paginate
 from app.models.checkin import CheckIn
 from app.models.enums import SubscriptionStatus
-from app.models.subscription import MemberSubscription
+from app.models.subscription import MemberSubscription, grants_access_on
 from app.models.user import User
 from app.services.db_helpers import get_or_404
 
@@ -40,21 +41,13 @@ async def _compute_access(db: AsyncSession, *, gym_id: uuid.UUID, user: User) ->
     if not user.is_active:
         return False, "La cuenta del miembro está inactiva"
 
-    today = date.today()
+    today = local_today()
     subscription_result = await db.execute(
         select(MemberSubscription)
         .where(
             MemberSubscription.gym_id == gym_id,
             MemberSubscription.user_id == user.id,
-            # PENDING is included on purpose: nothing ever flips a
-            # future-dated subscription to ACTIVE on its start day (there's
-            # no scheduled job), so excluding it here would deny a paying
-            # member whose subscription has, in reality, already started.
-            MemberSubscription.status.in_(
-                [SubscriptionStatus.ACTIVE, SubscriptionStatus.PENDING]
-            ),
-            MemberSubscription.start_date <= today,
-            MemberSubscription.end_date >= today,
+            grants_access_on(today),
         )
         .order_by(MemberSubscription.end_date.desc(), MemberSubscription.id.desc())
     )
@@ -68,6 +61,10 @@ async def _compute_access(db: AsyncSession, *, gym_id: uuid.UUID, user: User) ->
         await db.flush()
 
     return True, None
+
+
+# Granted scans by the same member within this window count as one visit.
+REPEAT_SCAN_WINDOW_MINUTES = 60
 
 
 async def perform_check_in(
@@ -91,6 +88,26 @@ async def perform_check_in(
             mapping={"access_granted": "1" if access_granted else "0", "denial_reason": denial_reason or ""},
         )
         await redis_client.expire(cache_key, settings.CHECKIN_CACHE_TTL_SECONDS)
+
+    if access_granted:
+        # A second scan shortly after the first (double tap, re-scan at the
+        # door, staff confirming manually) is the same visit: return that
+        # entry instead of logging another, so attendance and "check-ins
+        # today" count visits, not scans. Denials are always logged.
+        recent_result = await db.execute(
+            select(CheckIn)
+            .where(
+                CheckIn.gym_id == gym_id,
+                CheckIn.user_id == user_id,
+                CheckIn.access_granted.is_(True),
+                CheckIn.timestamp >= func.now() - timedelta(minutes=REPEAT_SCAN_WINDOW_MINUTES),
+            )
+            .order_by(CheckIn.timestamp.desc())
+            .limit(1)
+        )
+        recent = recent_result.scalar_one_or_none()
+        if recent is not None:
+            return recent
 
     check_in = CheckIn(
         gym_id=gym_id,

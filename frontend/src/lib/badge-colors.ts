@@ -1,4 +1,5 @@
 import type {
+  ClassBookingStatus,
   FitnessGoal,
   GymStatus,
   PaymentStatus,
@@ -61,7 +62,7 @@ export const FITNESS_GOAL_BADGE_CLASSES: Record<FitnessGoal, string> = {
 }
 
 // Same 6 body-region colors used by the anatomical muscle map
-// (components/shared/muscle-map.tsx) — kept here too so any screen that
+// (components/data-display/muscle-map.tsx) — kept here too so any screen that
 // lists exercises (not just the diagram) can label "which muscle" with a
 // matching color instead of a flat gray tag. Falls back to `zinc` for any
 // custom `muscle_group` a gym might type in outside the common set.
@@ -89,4 +90,12 @@ export function urgencyBadgeClass(daysLeft: number) {
 
 export function riskBadgeClass(atRisk: boolean) {
   return atRisk ? red : emerald
+}
+
+export const CLASS_BOOKING_STATUS_BADGE_CLASSES: Record<ClassBookingStatus, string> = {
+  CONFIRMED: "border-0 bg-blue-500/15 text-blue-400",
+  WAITLISTED: amber,
+  CANCELLED: zinc,
+  ATTENDED: emerald,
+  NO_SHOW: red,
 }

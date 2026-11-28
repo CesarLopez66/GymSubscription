@@ -129,7 +129,15 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     // 403s with this same header, so without this every simultaneous query
     // on the current screen would independently toast the same "gimnasio
     // suspendido" message. Force a clean logout instead, same shape as the
-    // two cases above.
+    // two cases above. The gym's admin is the exception: the backend still
+    // lets them reach the subscription screen, so they can pay to reactivate.
+    const roles = useAuthStore.getState().user?.roles ?? []
+    if (roles.includes("GYM_ADMIN")) {
+      if (window.location.pathname !== "/dashboard/subscription") {
+        return redirectAndAbandon<T>("/dashboard/subscription", "Gym suspended")
+      }
+      return Promise.reject(new ApiError(403, "El gimnasio está suspendido"))
+    }
     useAuthStore.getState().clear()
     return redirectAndAbandon<T>("/login", "Gym suspended")
   }

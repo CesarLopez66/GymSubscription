@@ -2,15 +2,17 @@
 
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import { AlertTriangle, ArrowLeft, Banknote, Building2, CalendarCheck, Activity, Users } from "lucide-react"
+import { Activity, AlertTriangle, ArrowLeft, Banknote, Building2, CalendarCheck, Receipt, Users } from "lucide-react"
 
+import { EmptyState } from "@/components/feedback/empty-state"
+import { PageTitle } from "@/components/layout/page-title"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
-import { EntityCard } from "@/components/shared/entity-card"
-import { FadeIn, StaggerGroup, StaggerItem } from "@/components/shared/motion"
-import { StatCard } from "@/components/shared/stat-card"
+import { EntityCard } from "@/components/data-display/entity-card"
+import { FadeIn, StaggerGroup, StaggerItem } from "@/components/motion"
+import { StatCard } from "@/components/data-display/stat-card"
 import {
   activeBadgeClass,
   GYM_STATUS_BADGE_CLASSES,
@@ -75,7 +77,7 @@ export default function SuperAdminGymDetailPage() {
           Volver
         </Button>
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight">{gym.name}</h1>
+          <PageTitle icon={Building2}>{gym.name}</PageTitle>
           <Badge className={GYM_STATUS_BADGE_CLASSES[gym.status]}>{GYM_STATUS_LABELS[gym.status]}</Badge>
           <Badge variant="secondary">{PLAN_TIER_LABELS[gym.plan_tier]}</Badge>
           {gym.status === "TRIAL" && gym.trial_ends_at && new Date(gym.trial_ends_at) < new Date() && (
@@ -205,9 +207,7 @@ export default function SuperAdminGymDetailPage() {
                 </StaggerItem>
               ))}
               {data.subscription_payments.length === 0 && (
-                <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-3">
-                  Todavía no envió ninguna solicitud de suscripción.
-                </p>
+                <EmptyState icon={Receipt} title="Sin solicitudes de suscripción" className="sm:col-span-2 lg:col-span-3" />
               )}
             </StaggerGroup>
           </CardContent>

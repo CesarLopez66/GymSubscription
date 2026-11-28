@@ -6,8 +6,9 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { toast } from "sonner"
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip as RechartsTooltip } from "recharts"
-import { Pencil, Sparkles } from "lucide-react"
+import { Apple, Pencil, Sparkles } from "lucide-react"
 
+import { EmptyState } from "@/components/feedback/empty-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -284,10 +285,7 @@ export function MacrosPanel({ memberId }: { memberId: string }) {
             </div>
           ))}
           {!isLoading && (plans?.items?.length ?? 0) === 0 && (
-            <p className="text-sm text-muted-foreground">
-              Todavía no hay planes — se generará uno automáticamente en cuanto
-              registres una evaluación física para este miembro.
-            </p>
+            <EmptyState icon={Apple} title="Todavía no hay planes" description="Se generará uno automáticamente en cuanto registres una evaluación física para este miembro." compact />
           )}
         </CardContent>
       </Card>

@@ -22,7 +22,7 @@ import {
   FormMessage,
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
-import { Logo } from "@/components/shared/logo"
+import { Logo } from "@/components/brand/logo"
 import { ApiError } from "@/lib/api-client"
 import { cn } from "@/lib/utils"
 import { useResetPassword } from "@/hooks/use-auth"
@@ -75,7 +75,7 @@ function ResetPasswordForm() {
   return (
     <div className="relative flex flex-1 items-center justify-center overflow-hidden p-6 lg:p-10">
       <Image
-        src="/images/login-hero.png"
+        src="/images/backgrounds/auth-hero.webp"
         alt=""
         fill
         priority

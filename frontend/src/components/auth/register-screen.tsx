@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { ApiError } from "@/lib/api-client"
-import { Logo } from "@/components/shared/logo"
+import { Logo } from "@/components/brand/logo"
 import { useRegisterGym } from "@/hooks/use-auth"
 
 const registerSchema = z.object({
@@ -67,7 +67,7 @@ export function RegisterScreen() {
   return (
     <div className="relative flex flex-1 items-center justify-center overflow-hidden p-6 lg:p-10">
       <Image
-        src="/images/login-hero.png"
+        src="/images/backgrounds/auth-hero.webp"
         alt=""
         fill
         priority

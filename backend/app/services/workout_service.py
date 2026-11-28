@@ -6,6 +6,7 @@ from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.clock import local_today
 from app.deps.pagination import PaginationParams, paginate
 from app.models.enums import ActivityLevel, DayOfWeek, FitnessGoal
 from app.models.evaluation import PhysicalEvaluation
@@ -236,7 +237,7 @@ async def get_adherence_last_n_days(
     `days` days the member logged at least one completed item — the
     visibility a trainer never had while this lived only in the member's own
     browser localStorage."""
-    since = date.today() - timedelta(days=days - 1)
+    since = local_today() - timedelta(days=days - 1)
     result = await db.execute(
         select(func.count(func.distinct(WorkoutCompletion.completed_date))).where(
             WorkoutCompletion.gym_id == gym_id,
@@ -370,7 +371,7 @@ async def generate_workout_plan_from_evaluation(
         created_by_id=created_by_id,
         name=routine_name,
         fitness_goal=evaluation.fitness_goal,
-        start_date=date.today(),
+        start_date=local_today(),
         is_active=True,
         items=[
             WorkoutPlanItem(

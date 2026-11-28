@@ -16,9 +16,11 @@ from app.core.security import (
     hash_password,
     verify_password,
 )
+from app.models.enums import UserRole
 from app.models.gym import Gym
 from app.models.user import User
 from app.schemas.auth import GymChoice, TokenPair, TokenPayload
+from app.services import email_service
 from app.services.gym_service import BLOCKED_GYM_STATUSES, is_gym_blocked
 
 logger = logging.getLogger(__name__)
@@ -75,11 +77,12 @@ async def authenticate_user(
         gym = gym_result.scalar_one_or_none()
         if gym is None:
             raise AuthError("Credenciales inválidas")
-        if gym.status in BLOCKED_GYM_STATUSES:
+        user = await _authenticate_in_gym(db, email=email, password=password, gym_id=gym.id)
+        if gym.status in BLOCKED_GYM_STATUSES and UserRole.GYM_ADMIN not in user.roles:
             raise AuthError(
                 "Este gimnasio está suspendido. Contacta al soporte de la plataforma para reactivarlo."
             )
-        return await _authenticate_in_gym(db, email=email, password=password, gym_id=gym.id)
+        return user
 
     # No tenant hint at all (no gym_subdomain in the body, no subdomain on
     # the host): resolve the account from credentials alone. Bypasses RLS
@@ -108,6 +111,9 @@ async def authenticate_user(
         for u in candidates
         if u.gym_id is None or gyms_by_id.get(u.gym_id) is None
         or gyms_by_id[u.gym_id].status not in BLOCKED_GYM_STATUSES
+        # A blocked gym's admin still gets in — only to its billing screen
+        # (see deps/auth.py) — so they can pay and get it reactivated.
+        or UserRole.GYM_ADMIN in u.roles
     ]
 
     if not matches:
@@ -176,7 +182,11 @@ async def refresh_access_token(db: AsyncSession, *, refresh_token: str) -> Token
     if payload.tv != user.token_version:
         raise AuthError("El token de actualización ha sido revocado")
 
-    if user.gym_id is not None and await is_gym_blocked(db, user.gym_id):
+    if (
+        user.gym_id is not None
+        and UserRole.GYM_ADMIN not in user.roles
+        and await is_gym_blocked(db, user.gym_id)
+    ):
         raise AuthError("El gimnasio de esta cuenta está suspendido.")
 
     # Rotation: bumping the version invalidates the refresh token that was
@@ -201,13 +211,13 @@ async def request_password_reset(
     the caller (the endpoint) always returns the same generic response, so
     this can't be used to enumerate which emails exist.
 
-    No email provider is wired up yet: the reset link is logged at INFO
-    level instead of sent anywhere. That's the one line to change
-    (`logger.info` → an actual send call) once a real provider is
-    configured — everything else (the token, its expiry, one-time-use via
-    `tv`) already works the same way real delivery would need.
+    Without a gym hint it looks the email up in every gym, the same way the
+    single login screen resolves an account from its credentials — before,
+    it only searched platform (superadmin) accounts, so nobody belonging to
+    a gym could ever reset their password. An email registered in several
+    gyms gets one link per account, each naming its gym.
     """
-    query = select(User).where(User.email == email)
+    query = select(User).where(User.email == email, User.is_active.is_(True))
     if gym_subdomain:
         gym_result = await db.execute(select(Gym).where(Gym.subdomain == gym_subdomain))
         gym = gym_result.scalar_one_or_none()
@@ -216,19 +226,36 @@ async def request_password_reset(
         query = query.where(User.gym_id == gym.id)
         await set_rls_context(db, gym_id=gym.id, is_superadmin=False)
     else:
-        query = query.where(User.gym_id.is_(None))
         await set_rls_context(db, gym_id=None, is_superadmin=True)
 
-    result = await db.execute(query)
-    user = result.scalar_one_or_none()
-    if user is None or not user.is_active:
+    users = list((await db.execute(query)).scalars().all())
+    if not users:
         return
 
-    token = create_password_reset_token(
-        user_id=user.id, gym_id=user.gym_id, token_version=user.token_version
-    )
-    reset_link = f"{settings.FRONTEND_URL}/reset-password?token={token}"
-    logger.info("Password reset requested for %s — link: %s", user.email, reset_link)
+    gym_ids = [u.gym_id for u in users if u.gym_id is not None]
+    gym_names: dict[uuid.UUID, str] = {}
+    if gym_ids:
+        rows = await db.execute(select(Gym.id, Gym.name).where(Gym.id.in_(gym_ids)))
+        gym_names = {gid: name for gid, name in rows.all()}
+
+    minutes = settings.PASSWORD_RESET_TOKEN_EXPIRE_MINUTES
+    for user in users:
+        token = create_password_reset_token(
+            user_id=user.id, gym_id=user.gym_id, token_version=user.token_version
+        )
+        reset_link = f"{settings.FRONTEND_URL}/reset-password?token={token}"
+        account = gym_names.get(user.gym_id, "GymOps Ai") if user.gym_id else "el panel de plataforma"
+        await email_service.send_email(
+            user.email,
+            "Restablece tu contraseña de GymOps Ai",
+            (
+                f"Hola {user.first_name},\n\n"
+                f"Pediste restablecer la contraseña de tu cuenta en {account}.\n"
+                f"Abre este enlace para elegir una nueva (vence en {minutes} minutos):\n\n"
+                f"{reset_link}\n\n"
+                "Si no lo pediste, ignora este correo: tu contraseña no cambia."
+            ),
+        )
 
 
 async def reset_password(db: AsyncSession, *, token: str, new_password: str) -> None:

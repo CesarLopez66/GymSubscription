@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import local_today
 from app.deps.pagination import PaginationParams, paginate
 from app.models.enums import GymStatus
 from app.models.gym import Gym
@@ -53,7 +54,7 @@ async def create_gym(db: AsyncSession, data: GymCreate) -> Gym:
     await _ensure_subdomain_available(db, data.subdomain)
     gym = Gym(
         **data.model_dump(),
-        trial_ends_at=date.today() + timedelta(days=TRIAL_PERIOD_DAYS),
+        trial_ends_at=local_today() + timedelta(days=TRIAL_PERIOD_DAYS),
     )
     db.add(gym)
     await db.flush()

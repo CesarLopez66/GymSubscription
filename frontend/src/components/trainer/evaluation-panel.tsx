@@ -5,7 +5,9 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { toast } from "sonner"
+import { ClipboardList } from "lucide-react"
 
+import { EmptyState } from "@/components/feedback/empty-state"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -33,7 +35,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { BranchSelect } from "@/components/shared/branch-select"
+import { BranchSelect } from "@/components/forms/branch-select"
 import { ApiError } from "@/lib/api-client"
 import { ACTIVITY_LEVEL_LABELS, FITNESS_GOAL_LABELS } from "@/lib/labels"
 import type { ActivityLevel, FitnessGoal } from "@/lib/types"
@@ -266,8 +268,13 @@ export function EvaluationPanel({ memberId }: { memberId: string }) {
               ))}
               {(evaluations?.items?.length ?? 0) === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center text-muted-foreground">
-                    Todavía no hay evaluaciones.
+                  <TableCell colSpan={4}>
+                    <EmptyState
+                      icon={ClipboardList}
+                      title="Todavía no hay evaluaciones"
+                      description="Registra la primera para generar su rutina y sus macros."
+                      compact
+                    />
                   </TableCell>
                 </TableRow>
               )}

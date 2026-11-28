@@ -24,12 +24,13 @@ from datetime import date, timedelta
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.clock import local_today
 from app.core.database import AsyncSessionLocal, set_rls_context
 from app.models.enums import GymStatus, SubscriptionStatus, UserRole
 from app.models.gym import Gym
 from app.models.subscription import MemberSubscription
 from app.models.user import User
-from app.services import gym_service, notification_service
+from app.services import group_class_service, gym_service, notification_service
 from app.services.checkin_service import invalidate_checkin_cache
 
 logger = logging.getLogger(__name__)
@@ -41,7 +42,7 @@ _REMINDER_BUCKETS = (3, 1, 0)
 
 
 async def _expire_stale_subscriptions(db: AsyncSession) -> list[MemberSubscription]:
-    today = date.today()
+    today = local_today()
     result = await db.execute(
         select(MemberSubscription).where(
             MemberSubscription.status.in_([SubscriptionStatus.ACTIVE, SubscriptionStatus.PENDING]),
@@ -57,8 +58,30 @@ async def _expire_stale_subscriptions(db: AsyncSession) -> list[MemberSubscripti
     return expired
 
 
+async def _activate_started_subscriptions(db: AsyncSession) -> list[MemberSubscription]:
+    """PENDING subscriptions whose start day has arrived become ACTIVE.
+    Before this, only the member's first check-in flipped them, so a renewal
+    queued after the previous plan (or any future-dated one) stayed PENDING
+    and was left out of every ACTIVE count and expiry reminder."""
+    today = local_today()
+    result = await db.execute(
+        select(MemberSubscription).where(
+            MemberSubscription.status == SubscriptionStatus.PENDING,
+            MemberSubscription.start_date <= today,
+            MemberSubscription.end_date >= today,
+        )
+    )
+    activated = list(result.scalars().all())
+    for sub in activated:
+        sub.status = SubscriptionStatus.ACTIVE
+        await invalidate_checkin_cache(sub.gym_id, sub.user_id)
+    if activated:
+        await db.flush()
+    return activated
+
+
 async def _notify_expiring_soon(db: AsyncSession) -> int:
-    today = date.today()
+    today = local_today()
     max_bucket = max(_REMINDER_BUCKETS)
     result = await db.execute(
         select(MemberSubscription).where(
@@ -115,7 +138,7 @@ async def _notify_expiring_soon(db: AsyncSession) -> int:
 
 
 async def _notify_trial_expiring_soon(db: AsyncSession) -> int:
-    today = date.today()
+    today = local_today()
     max_bucket = max(_REMINDER_BUCKETS)
     result = await db.execute(
         select(Gym).where(
@@ -159,7 +182,7 @@ async def _notify_trial_expiring_soon(db: AsyncSession) -> int:
 
 
 async def _suspend_expired_trials(db: AsyncSession) -> list[Gym]:
-    today = date.today()
+    today = local_today()
     result = await db.execute(
         select(Gym).where(
             Gym.status == GymStatus.TRIAL,
@@ -203,18 +226,31 @@ async def _suspend_expired_trials(db: AsyncSession) -> list[Gym]:
 async def run_periodic_tasks(db: AsyncSession) -> None:
     await set_rls_context(db, gym_id=None, is_superadmin=True)
     expired = await _expire_stale_subscriptions(db)
+    activated = await _activate_started_subscriptions(db)
     notified = await _notify_expiring_soon(db)
     trial_notified = await _notify_trial_expiring_soon(db)
     suspended_gyms = await _suspend_expired_trials(db)
-    if expired or notified or trial_notified or suspended_gyms:
+    if expired or activated or notified or trial_notified or suspended_gyms:
         logger.info(
-            "scheduler_service: expired %d subscription(s), created %d notification(s), "
+            "scheduler_service: expired %d subscription(s), activated %d, created %d notification(s), "
             "warned %d gym(s) about trial expiry, auto-suspended %d gym(s)",
             len(expired),
+            len(activated),
             notified,
             trial_notified,
             len(suspended_gyms),
         )
+
+
+async def run_class_reminders_standalone() -> None:
+    """Group-class reminders on their own short loop (see main.py) — the
+    2-hours-before notice needs minute-level timing the hourly run can't
+    give. Cross-tenant, like run_periodic_tasks."""
+    async with AsyncSessionLocal() as db, db.begin():
+        await set_rls_context(db, gym_id=None, is_superadmin=True)
+        sent = await group_class_service.send_class_reminders(db)
+        if sent:
+            logger.info("scheduler_service: sent %d class reminder(s)", sent)
 
 
 async def run_periodic_tasks_standalone() -> None:

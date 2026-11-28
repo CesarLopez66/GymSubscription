@@ -3,6 +3,8 @@
 import * as React from "react"
 import { Building2, Search } from "lucide-react"
 
+import { EmptyState } from "@/components/feedback/empty-state"
+import { PageTitle } from "@/components/layout/page-title"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import {
@@ -13,8 +15,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Skeleton } from "@/components/ui/skeleton"
-import { FadeIn, StaggerGroup, StaggerItem } from "@/components/shared/motion"
-import { LoadingOverlay } from "@/components/shared/refetching-indicator"
+import { FadeIn, StaggerGroup, StaggerItem } from "@/components/motion"
+import { LoadingOverlay } from "@/components/feedback/refetching-indicator"
 import { GYM_STATUS_LABELS } from "@/lib/labels"
 import type { GymStatus } from "@/lib/types"
 import { useGyms } from "@/hooks/use-gyms"
@@ -47,10 +49,9 @@ export default function SuperAdminGymsPage() {
       <LoadingOverlay show={isFetching && !isLoading} />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
-            <Building2 className="size-5" />
+          <PageTitle icon={Building2}>
             Gimnasios
-          </h1>
+          </PageTitle>
           <p className="text-sm text-muted-foreground">
             {gyms.length} tenant{gyms.length === 1 ? "" : "s"} registrado{gyms.length === 1 ? "" : "s"} en la plataforma
           </p>
@@ -108,9 +109,7 @@ export default function SuperAdminGymsPage() {
                   </StaggerItem>
                 ))}
                 {gyms.length === 0 && (
-                  <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-3 xl:col-span-4">
-                    Todavía no hay gimnasios.
-                  </p>
+                  <EmptyState icon={Building2} title="Todavía no hay gimnasios" description="Registra el primero con el botón de arriba." className="sm:col-span-2 lg:col-span-3 xl:col-span-4" />
                 )}
               </StaggerGroup>
             )}

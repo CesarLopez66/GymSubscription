@@ -1,5 +1,6 @@
 import type {
   ActivityLevel,
+  ClassBookingStatus,
   DayOfWeek,
   DiscountType,
   FitnessGoal,
@@ -22,6 +23,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   BRANCH_MANAGER: "Encargado de sucursal",
   TRAINER: "Entrenador",
   NUTRITIONIST: "Nutricionista",
+  INSTRUCTOR: "Instructor de clases",
   MEMBER: "Miembro",
 }
 
@@ -111,4 +113,12 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
   COMPLETED: "Completado",
   REFUNDED: "Reembolsado",
   FAILED: "Fallido",
+}
+
+export const CLASS_BOOKING_STATUS_LABELS: Record<ClassBookingStatus, string> = {
+  CONFIRMED: "Confirmado",
+  WAITLISTED: "En lista de espera",
+  CANCELLED: "Cancelado",
+  ATTENDED: "Asistió",
+  NO_SHOW: "No asistió",
 }

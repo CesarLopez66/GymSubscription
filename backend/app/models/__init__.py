@@ -6,6 +6,7 @@ from app.models.exercise import Exercise
 from app.models.gym import Gym
 from app.models.gym_audit_log import GymAuditLog
 from app.models.gym_subscription_payment import GymSubscriptionPayment
+from app.models.group_class import ClassBooking, ClassSession, ClassType
 from app.models.membership import Membership
 from app.models.notification import Notification
 from app.models.nutrition import NutritionPlan
@@ -20,6 +21,9 @@ __all__ = [
     "Base",
     "Branch",
     "CheckIn",
+    "ClassBooking",
+    "ClassSession",
+    "ClassType",
     "PhysicalEvaluation",
     "Exercise",
     "Gym",

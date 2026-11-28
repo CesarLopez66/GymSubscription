@@ -1,14 +1,15 @@
 "use client"
 
 import * as React from "react"
-import { Check } from "lucide-react"
+import { Check, Dumbbell } from "lucide-react"
 
+import { EmptyState } from "@/components/feedback/empty-state"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { FadeIn } from "@/components/shared/motion"
-import { MembershipGate } from "@/components/shared/membership-gate"
-import { MUSCLE_LABELS } from "@/components/shared/muscle-map"
-import { RestTimer } from "@/components/shared/rest-timer"
+import { FadeIn } from "@/components/motion"
+import { MembershipGate } from "@/components/member/membership-gate"
+import { MUSCLE_LABELS } from "@/components/data-display/muscle-map"
+import { RestTimer } from "@/components/member/rest-timer"
 import { muscleGroupBadgeClass } from "@/lib/badge-colors"
 import { DAY_LABELS_SHORT, FITNESS_GOAL_LABELS } from "@/lib/labels"
 import type { DayOfWeek, WorkoutPlanItem } from "@/lib/types"
@@ -49,7 +50,7 @@ export default function MemberRoutinePage() {
                 {position ? `Día ${position.index} de ${position.total}` : DAY_LABELS_SHORT[selectedDay]}
                 {activePlan ? ` · ${FITNESS_GOAL_LABELS[activePlan.fitness_goal]}` : ""}
               </p>
-              <h1 className="font-heading text-[30px] leading-9 font-semibold">
+              <h1 className="font-heading text-[32px] leading-9 font-extrabold tracking-wide">
                 {!activePlan ? "Tu rutina" : dayItems.length > 0 ? muscleSummary(dayItems) : "Día de descanso"}
               </h1>
             </div>
@@ -98,9 +99,7 @@ export default function MemberRoutinePage() {
         <FadeIn delay={0.04}>
           <div className="space-y-2.5">
             {!activePlan && (
-              <p className="rounded-2xl bg-card/75 p-4 text-sm text-muted-foreground ring-1 ring-foreground/10">
-                Todavía no tienes una rutina asignada. Tu entrenador la cargará después de tu evaluación.
-              </p>
+              <EmptyState icon={Dumbbell} title="Todavía no tienes rutina" description="Tu entrenador la cargará después de tu evaluación." />
             )}
             {activePlan && dayItems.length === 0 && (
               <p className="rounded-2xl bg-card/75 p-4 text-sm text-muted-foreground ring-1 ring-foreground/10">

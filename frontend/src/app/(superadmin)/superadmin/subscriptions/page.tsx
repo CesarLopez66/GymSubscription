@@ -2,8 +2,10 @@
 
 import * as React from "react"
 import { toast } from "sonner"
-import { Ban, CreditCard } from "lucide-react"
+import { Ban, CreditCard, Receipt } from "lucide-react"
 
+import { EmptyState } from "@/components/feedback/empty-state"
+import { PageTitle } from "@/components/layout/page-title"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -17,8 +19,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
-import { EntityCard } from "@/components/shared/entity-card"
-import { FadeIn, StaggerGroup, StaggerItem } from "@/components/shared/motion"
+import { EntityCard } from "@/components/data-display/entity-card"
+import { FadeIn, StaggerGroup, StaggerItem } from "@/components/motion"
 import { ApiError } from "@/lib/api-client"
 import { SUBSCRIPTION_REQUEST_STATUS_BADGE_CLASSES } from "@/lib/badge-colors"
 import { formatCurrency } from "@/lib/currency"
@@ -75,10 +77,9 @@ export default function SuperAdminSubscriptionsPage() {
   return (
     <div className="space-y-6">
       <FadeIn>
-        <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
-          <CreditCard className="size-5" />
+        <PageTitle icon={CreditCard}>
           Suscripciones
-        </h1>
+        </PageTitle>
         <p className="text-sm text-muted-foreground">
           Comprobantes de pago que los gimnasios enviaron por su plan mensual.
         </p>
@@ -156,9 +157,7 @@ export default function SuperAdminSubscriptionsPage() {
                   </StaggerItem>
                 ))}
                 {requests.length === 0 && (
-                  <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-3">
-                    No hay solicitudes en este filtro.
-                  </p>
+                  <EmptyState icon={Receipt} title="No hay solicitudes en este filtro" className="sm:col-span-2 lg:col-span-3" />
                 )}
               </StaggerGroup>
             )}

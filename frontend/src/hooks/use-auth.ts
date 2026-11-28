@@ -145,8 +145,25 @@ const ROLE_HOME_PRIORITY: { role: UserRole; href: string }[] = [
   { role: "BRANCH_MANAGER", href: "/branch" },
   { role: "TRAINER", href: "/trainer" },
   { role: "NUTRITIONIST", href: "/trainer" },
+  { role: "INSTRUCTOR", href: "/trainer" },
   { role: "MEMBER", href: "/member" },
 ]
+
+const VIEW_LABELS: Record<string, string> = {
+  "/superadmin": "Plataforma",
+  "/dashboard": "Administración",
+  "/branch": "Sucursal",
+  "/trainer": "Entrenamiento",
+  "/member": "Mi membresía",
+}
+
+/** Every section this account can open, one per distinct home — so a
+ * person holding e.g. GYM_ADMIN and TRAINER can move between the admin
+ * panel and the trainer screens without typing URLs. */
+export function roleViews(roles: User["roles"]): { href: string; label: string }[] {
+  const hrefs = [...new Set(ROLE_HOME_PRIORITY.filter((e) => roles.includes(e.role)).map((e) => e.href))]
+  return hrefs.map((href) => ({ href, label: VIEW_LABELS[href] ?? href }))
+}
 
 export function roleHome(roles: User["roles"]): string {
   return ROLE_HOME_PRIORITY.find((entry) => roles.includes(entry.role))?.href ?? "/login"

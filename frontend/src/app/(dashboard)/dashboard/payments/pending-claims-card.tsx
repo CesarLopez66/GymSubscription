@@ -2,7 +2,7 @@
 
 import * as React from "react"
 import { toast } from "sonner"
-import { Ban } from "lucide-react"
+import { Ban, Clock } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -14,8 +14,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Textarea } from "@/components/ui/textarea"
-import { EntityCard } from "@/components/shared/entity-card"
-import { FadeIn, StaggerGroup, StaggerItem } from "@/components/shared/motion"
+import { EntityCard } from "@/components/data-display/entity-card"
+import { FadeIn, StaggerGroup, StaggerItem } from "@/components/motion"
 import { ApiError } from "@/lib/api-client"
 import { formatCurrency } from "@/lib/currency"
 import { formatRelativeDate } from "@/lib/format"
@@ -66,9 +66,12 @@ export function PendingClaimsCard({ payments }: { payments: Payment[] }) {
 
   return (
     <FadeIn delay={0.03}>
-      <Card className="border-primary/30">
+      <Card className="glow-warning">
         <CardHeader>
-          <CardTitle>Pendientes de aprobación ({pendingClaims.length})</CardTitle>
+          <CardTitle>
+            <Clock className="text-amber-400" />
+            Pendientes de aprobación ({pendingClaims.length})
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <StaggerGroup className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
